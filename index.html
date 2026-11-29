@@ -514,6 +514,21 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
         </div>
       </article>
 
+      <article class="card proj reveal">
+        <span class="stamp wip" data-i18n="wip">🔄 In Arbeit</span>
+        <h3>python01</h3>
+        <p data-i18n="p1_p">Mein zweites Python-Modul: objektorientiert programmieren. Ein kleiner Garten, in dem jede Pflanze ein Objekt ist. Die Übungen 0 bis 5 sind geschrieben, der Feinschliff läuft noch.</p>
+        <ul>
+          <li data-i18n="p1_1">Eigene Klassen mit __init__ und Methoden wie show() und grow()</li>
+          <li data-i18n="p1_2">Daten schützen: Setter lehnen negative Werte ab</li>
+          <li data-i18n="p1_3">Vererbung mit super(): Flower, Tree und Vegetable erben von Plant</li>
+        </ul>
+        <div class="links">
+          <a class="lnk" href="https://github.com/berke-alca/CoreCurriculum/tree/main/python01" target="_blank" rel="noopener" data-i18n="code">Code ansehen ↗</a>
+          <a class="lnk" href="#demo-p1" data-i18n="try">▶ Ausprobieren</a>
+        </div>
+      </article>
+
     </div>
   </section>
 
@@ -582,6 +597,15 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
         <div class="term" id="py-term" style="margin-top:14px;white-space:pre-wrap"></div>
         <p class="ok-line" id="py-ok"></p>
         <p class="small" data-i18n="py_note">Aufgenommen am 23.11.2026 aus dem Stand von main, mit Python 3.11.</p>
+      </article>
+
+      <article class="card demo reveal" id="demo-p1">
+        <h3>python01</h3>
+        <p class="what" data-i18n="p1_what">Tipp auf eine Übung. So sieht die echte Ausgabe meiner Klassen im Terminal aus.</p>
+        <div class="row" id="p1-btns" style="margin-top:0"></div>
+        <div class="term" id="p1-term" style="margin-top:14px;white-space:pre-wrap"></div>
+        <p class="ok-line" id="p1-ok"></p>
+        <p class="small" data-i18n="p1_note">Aufgenommen am 29.11.2026 aus dem Stand von main, mit Python 3.11.</p>
       </article>
 
       <p class="small reveal" data-i18n="d_note">Aufgenommen am 15.11.2026 aus dem Stand von main. Kompiliert mit cc -Wall -Wextra -Werror, auf Speicherlecks geprüft mit valgrind.</p>
@@ -671,6 +695,10 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
       py_1:"Funktionen mit def schreiben und aufrufen", py_2:"Eingaben mit input() lesen, Ausgabe mit f-Strings", py_3:"Text mit int() in Zahlen umwandeln und damit rechnen",
       py_what:"Tipp auf eine Übung. Das ist die echte Ausgabe im Terminal, farbig ist, was eingetippt wurde.",
       py_note:"Aufgenommen am 23.11.2026 aus dem Stand von main, mit Python 3.11.", py_ok:"✅ Ausgabe stimmt, Programm ohne Fehler beendet", py_area:"✅ Nachgerechnet: %a × %b = %c",
+      p1_p:"Mein zweites Python-Modul: objektorientiert programmieren. Ein kleiner Garten, in dem jede Pflanze ein Objekt ist. Die Übungen 0 bis 5 sind geschrieben, der Feinschliff läuft noch.",
+      p1_1:"Eigene Klassen mit __init__ und Methoden wie show() und grow()", p1_2:"Daten schützen: Setter lehnen negative Werte ab", p1_3:"Vererbung mit super(): Flower, Tree und Vegetable erben von Plant",
+      p1_what:"Tipp auf eine Übung. So sieht die echte Ausgabe meiner Klassen im Terminal aus.",
+      p1_note:"Aufgenommen am 29.11.2026 aus dem Stand von main, mit Python 3.11.", p1_sec:"✅ Geprüft: beide negativen Werte abgelehnt, Zustand bleibt 25.0cm und 30 Tage", p1_grow:"✅ Nachgerechnet: 3.0 + 15 × 2.1 = %v cm",
       h_demo:"Live-Demos",
       d_intro:"Das hier ist keine Animation, die so tut als ob. Ich habe meinen echten Code laufen lassen und die echte Ausgabe aufgezeichnet. Die Seite spielt sie nur ab.",
       lf_what:"Tipp auf eine Funktion. Du siehst den Aufruf und was meine Bibliothek zurückgibt.",
@@ -728,6 +756,10 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
       py_1:"Writing and calling functions with def", py_2:"Reading input with input(), output with f-strings", py_3:"Turning text into numbers with int() and calculating with them",
       py_what:"Tap an exercise. This is the real terminal output, the coloured part is what was typed in.",
       py_note:"Recorded on 23.11.2026 from main, with Python 3.11.", py_ok:"✅ Output is correct, program exited without errors", py_area:"✅ Double-checked: %a × %b = %c",
+      p1_p:"My second Python module: object-oriented programming. A small garden where every plant is an object. Exercises 0 to 5 are written, the polishing is still going on.",
+      p1_1:"Own classes with __init__ and methods like show() and grow()", p1_2:"Protecting data: setters reject negative values", p1_3:"Inheritance with super(): Flower, Tree and Vegetable inherit from Plant",
+      p1_what:"Tap an exercise. This is the real terminal output of my classes.",
+      p1_note:"Recorded on 29.11.2026 from main, with Python 3.11.", p1_sec:"✅ Checked: both negative values rejected, state stays at 25.0cm and 30 days", p1_grow:"✅ Double-checked: 3.0 + 15 × 2.1 = %v cm",
       h_demo:"Live demos",
       d_intro:"This isn't an animation pretending to be code. I ran my real code and recorded the real output. The page just plays it back.",
       lf_what:"Tap a function. You'll see the call and what my library returns.",
@@ -758,6 +790,7 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
 ;
 
   var PY = [{"cmd": "python3 ex0/ft_hello_garden.py", "in": [], "out": "Hello, Garden Community!\n", "ok": true}, {"cmd": "python3 ex1/ft_garden_name.py", "in": ["Heilbronn Garden"], "out": "Enter garden name: Heilbronn Garden\nGarden: Heilbronn Garden\nStatus: Growing well!\n", "ok": true}, {"cmd": "python3 ex2/ft_plot_area.py", "in": ["12", "7"], "out": "Enter length: 12\nEnter width: 7\nPlot area: 84\n", "ok": true}, {"cmd": "python3 ex2/ft_plot_area.py", "in": ["42", "5"], "out": "Enter length: 42\nEnter width: 5\nPlot area: 210\n", "ok": true}];
+  var PY1 = [{"cmd": "python3 ex1/ft_garden_data.py", "out": "=== Garden Plant Registry ===\nRose: 25cm, 30 days old\nSunflower: 80cm, 45 days old\nCactus: 125cm, 120 days old\n", "ok": true}, {"cmd": "python3 ex3/ft_plant_factory.py", "out": "=== Plant Factory Output ===\nCreated: Rose: 25.0cm, 30 days old\nCreated: Oak: 200.0cm, 365 days old\nCreated: Cactus: 5.0cm, 90 days old\nCreated: Sunflower: 80.0cm, 45 days old\nCreated: Fern: 15.0cm, 120 days old\n", "ok": true}, {"cmd": "python3 ex4/ft_garden_security.py", "out": "=== Garden Security System ===\nPlant created: Rose: 15.0cm, 10 days old\n\nHeight updated: 25cm\nAge updated: 30 days\n\nRose: Error, height can't be negative\nHeight update rejected\nRose: Error, age can't be negative\nAge update rejected\n\nCurrent state: Rose: 25.0cm, 30 days old\n", "ok": true, "chk": "sec"}, {"cmd": "python3 ex5/ft_plant_types.py", "out": "=== Garden Plant Types ===\n----------- Flower -----------\nTulip: 12.5cm, 7 days old\n Color: yellow\n Tulip has not bloomed yet\n> tulip.bloom()\nTulip: 12.5cm, 7 days old\n Color: yellow\n Tulip is blooming beautifully!\n\n----------- Tree -----------\nBirch: 350.0cm, 900 days old\n Trunk diameter: 8.5cm\n> birch.produce_shade()\nTree Birch now produces a shade of 350.0cm long and 8.5cm wide.\n\n----------- Vegetable -----------\nCarrot: 3.0cm, 5 days old\n Harvest season: October\n Nutritional value: 0\n> carrot grows and ages for 15 days\nCarrot: 34.5cm, 20 days old\n Harvest season: October\n Nutritional value: 15\n", "ok": true, "chk": "grow", "v": 34.5}];
 
   var root = document.documentElement;
   var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -856,6 +889,31 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
       if (!anim || rm){ term.innerHTML = head + paint(d, d.out.length); fin(); return; }
       var n = 0;
       (function step(){ n++; term.innerHTML = head + '<span class="cur">' + paint(d, n) + '</span>'; if (n < d.out.length) timer = setTimeout(step, 24); else { term.innerHTML = head + paint(d, n); fin(); } })();
+    }
+    show(0, false); hooks.push(function(){ show(cur, false); });
+  })();
+
+  // ---------- demo: python01 ----------
+  (function(){
+    var btns = $("p1-btns"), term = $("p1-term"), ok = $("p1-ok"), cur = 0, timer = null;
+    PY1.forEach(function(d, i){
+      var b = document.createElement("button"); b.type = "button"; b.className = "cb fn";
+      b.textContent = d.cmd.split("/")[0].replace("python3 ", "");
+      b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+      b.addEventListener("click", function(){ show(i, true); }); btns.appendChild(b);
+    });
+    function show(i, anim){
+      cur = i; var d = PY1[i], bs = btns.children;
+      for (var k = 0; k < bs.length; k++) bs[k].setAttribute("aria-pressed", k === i ? "true" : "false");
+      var head = '<span class="dim">$ </span><span class="sp">' + esc(d.cmd) + '</span>\n';
+      clearTimeout(timer); ok.textContent = "";
+      function fin(){
+        if (!d.ok){ ok.textContent = "⚠"; return; }
+        ok.textContent = d.chk === "sec" ? t("p1_sec") : d.chk === "grow" ? t("p1_grow").replace("%v", d.v) : t("py_ok");
+      }
+      if (!anim || rm){ term.innerHTML = head + esc(d.out); fin(); return; }
+      var n = 0;
+      (function step(){ n += 2; term.innerHTML = head + '<span class="cur">' + esc(d.out.slice(0, n)) + '</span>'; if (n < d.out.length) timer = setTimeout(step, 16); else { term.innerHTML = head + esc(d.out); fin(); } })();
     }
     show(0, false); hooks.push(function(){ show(cur, false); });
   })();
