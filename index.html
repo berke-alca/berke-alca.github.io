@@ -500,9 +500,9 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
       </article>
 
       <article class="card proj reveal">
-        <span class="stamp wip" data-i18n="wip">🔄 In Arbeit</span>
+        <span class="stamp ok" data-i18n="done">✅ Abgeschlossen</span>
         <h3>python00</h3>
-        <p data-i18n="py_p">Mein erstes Python-Modul. Kleine Programme, die etwas ausgeben, Eingaben lesen und damit rechnen. Die ersten drei Übungen sind fertig, der Rest kommt noch.</p>
+        <p data-i18n="py_p">Mein erstes Python-Modul. Kleine Programme, die etwas ausgeben, Eingaben lesen und damit rechnen. Alle acht Übungen (ex0 bis ex7) sind fertig.</p>
         <ul>
           <li data-i18n="py_1">Funktionen mit def schreiben und aufrufen</li>
           <li data-i18n="py_2">Eingaben mit input() lesen, Ausgabe mit f-Strings</li>
@@ -515,9 +515,9 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
       </article>
 
       <article class="card proj reveal">
-        <span class="stamp wip" data-i18n="wip">🔄 In Arbeit</span>
+        <span class="stamp ok" data-i18n="done">✅ Abgeschlossen</span>
         <h3>python01</h3>
-        <p data-i18n="p1_p">Mein zweites Python-Modul: objektorientiert programmieren. Ein kleiner Garten, in dem jede Pflanze ein Objekt ist. Die Übungen 0 bis 6 sind geschrieben, der Feinschliff läuft noch.</p>
+        <p data-i18n="p1_p">Mein zweites Python-Modul: objektorientiert programmieren. Ein kleiner Garten, in dem jede Pflanze ein Objekt ist. Alle sieben Übungen (ex0 bis ex6) sind fertig.</p>
         <ul>
           <li data-i18n="p1_1">Eigene Klassen mit __init__ und Methoden wie show() und grow()</li>
           <li data-i18n="p1_2">Daten schützen: Setter lehnen negative Werte ab</li>
@@ -526,6 +526,20 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
         <div class="links">
           <a class="lnk" href="https://github.com/berke-alca/CoreCurriculum/tree/main/python01" target="_blank" rel="noopener" data-i18n="code">Code ansehen ↗</a>
           <a class="lnk" href="#demo-p1" data-i18n="try">▶ Ausprobieren</a>
+        </div>
+      </article>
+
+      <article class="card proj reveal">
+        <span class="stamp wip" data-i18n="wip">🔄 In Arbeit</span>
+        <h3>python02</h3>
+        <p data-i18n="p2_p">Mein drittes Python-Modul: Fehlerbehandlung. Wie ein Programm mit falschen Eingaben und Fehlern umgeht, ohne abzustürzen. Die ersten Übungen sind geschrieben, die Arbeit läuft noch.</p>
+        <ul>
+          <li data-i18n="p2_1">Fehler mit try / except abfangen, damit das Programm weiterläuft</li>
+          <li data-i18n="p2_2">Eigene Fehler mit raise auslösen, z. B. bei Temperaturen über 40 °C</li>
+          <li data-i18n="p2_3">Verschiedene Fehlertypen gezielt abfangen: ValueError, ZeroDivisionError, FileNotFoundError, TypeError</li>
+        </ul>
+        <div class="links">
+          <a class="lnk" href="https://github.com/berke-alca/CoreCurriculum/tree/main/python02" target="_blank" rel="noopener" data-i18n="code">Code ansehen ↗</a>
         </div>
       </article>
 
@@ -596,7 +610,7 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
         <div class="row" id="py-btns" style="margin-top:0"></div>
         <div class="term" id="py-term" style="margin-top:14px;white-space:pre-wrap"></div>
         <p class="ok-line" id="py-ok"></p>
-        <p class="small" data-i18n="py_note">Aufgenommen am 23.11.2026 aus dem Stand von main, mit Python 3.11.</p>
+        <p class="small" data-i18n="py_note">Aufgenommen am 01.12.2026 aus dem Stand von main, mit Python 3.11.</p>
       </article>
 
       <article class="card demo reveal" id="demo-p1">
@@ -691,14 +705,16 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
       pf_p:"Mein eigenes printf. Kann %c, %s, %p, %d, %i, %u, %x, %X und %%.",
       pf_1:"Beliebig viele Argumente mit va_list", pf_2:"Zahlen ins Hex-System umrechnen", pf_3:"Eine kleine Funktion pro Umwandlung (Norm: max. 25 Zeilen)",
       ps_p:"Zahlen sortieren mit nur zwei Stacks und elf erlaubten Befehlen wie sa, pb oder ra. Ziel: so wenig Züge wie möglich. Zu zweit gebaut.",
-      py_p:"Mein erstes Python-Modul. Kleine Programme, die etwas ausgeben, Eingaben lesen und damit rechnen. Die ersten drei Übungen sind fertig, der Rest kommt noch.",
+      py_p:"Mein erstes Python-Modul. Kleine Programme, die etwas ausgeben, Eingaben lesen und damit rechnen. Alle acht Übungen (ex0 bis ex7) sind fertig.",
       py_1:"Funktionen mit def schreiben und aufrufen", py_2:"Eingaben mit input() lesen, Ausgabe mit f-Strings", py_3:"Text mit int() in Zahlen umwandeln und damit rechnen",
       py_what:"Tipp auf eine Übung. Das ist die echte Ausgabe im Terminal, farbig ist, was eingetippt wurde.",
-      py_note:"Aufgenommen am 23.11.2026 aus dem Stand von main, mit Python 3.11.", py_ok:"✅ Ausgabe stimmt, Programm ohne Fehler beendet", py_area:"✅ Nachgerechnet: %a × %b = %c",
-      p1_p:"Mein zweites Python-Modul: objektorientiert programmieren. Ein kleiner Garten, in dem jede Pflanze ein Objekt ist. Die Übungen 0 bis 6 sind geschrieben, der Feinschliff läuft noch.",
+      py_note:"Aufgenommen am 01.12.2026 aus dem Stand von main, mit Python 3.11.", py_ok:"✅ Ausgabe stimmt, Programm ohne Fehler beendet", py_area:"✅ Nachgerechnet: %a × %b = %c",
+      p1_p:"Mein zweites Python-Modul: objektorientiert programmieren. Ein kleiner Garten, in dem jede Pflanze ein Objekt ist. Alle sieben Übungen (ex0 bis ex6) sind fertig.",
       p1_1:"Eigene Klassen mit __init__ und Methoden wie show() und grow()", p1_2:"Daten schützen: Setter lehnen negative Werte ab", p1_3:"Vererbung mit super(): Flower, Tree und Vegetable erben von Plant",
       p1_what:"Tipp auf eine Übung. So sieht die echte Ausgabe meiner Klassen im Terminal aus.",
       p1_note:"Aufgenommen am 01.12.2026 aus dem Stand von main, mit Python 3.11.", p1_sec:"✅ Geprüft: beide negativen Werte abgelehnt, Zustand bleibt 25.0cm und 30 Tage", p1_grow:"✅ Nachgerechnet: 3.0 + 15 × 2.1 = %v cm", p1_seed:"✅ Geprüft: Seeds 0 vor bloom(), 42 danach, Stats zählen 1 show",
+      p2_p:"Mein drittes Python-Modul: Fehlerbehandlung. Wie ein Programm mit falschen Eingaben und Fehlern umgeht, ohne abzustürzen. Die ersten Übungen sind geschrieben, die Arbeit läuft noch.",
+      p2_1:"Fehler mit try / except abfangen, damit das Programm weiterläuft", p2_2:"Eigene Fehler mit raise auslösen, z. B. bei Temperaturen über 40 °C", p2_3:"Verschiedene Fehlertypen gezielt abfangen: ValueError, ZeroDivisionError, FileNotFoundError, TypeError",
       h_demo:"Live-Demos",
       d_intro:"Das hier ist keine Animation, die so tut als ob. Ich habe meinen echten Code laufen lassen und die echte Ausgabe aufgezeichnet. Die Seite spielt sie nur ab.",
       lf_what:"Tipp auf eine Funktion. Du siehst den Aufruf und was meine Bibliothek zurückgibt.",
@@ -752,14 +768,16 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
       pf_p:"My own printf. Handles %c, %s, %p, %d, %i, %u, %x, %X and %%.",
       pf_1:"Any number of arguments with va_list", pf_2:"Converting numbers to hex", pf_3:"One small function per conversion (Norm: max. 25 lines)",
       ps_p:"Sorting numbers with just two stacks and eleven allowed moves like sa, pb or ra. Goal: as few moves as possible. Built as a team of two.",
-      py_p:"My first Python module. Small programs that print text, read input and calculate with it. The first three exercises are done, the rest is still to come.",
+      py_p:"My first Python module. Small programs that print text, read input and calculate with it. All eight exercises (ex0 to ex7) are done.",
       py_1:"Writing and calling functions with def", py_2:"Reading input with input(), output with f-strings", py_3:"Turning text into numbers with int() and calculating with them",
       py_what:"Tap an exercise. This is the real terminal output, the coloured part is what was typed in.",
-      py_note:"Recorded on 23.11.2026 from main, with Python 3.11.", py_ok:"✅ Output is correct, program exited without errors", py_area:"✅ Double-checked: %a × %b = %c",
-      p1_p:"My second Python module: object-oriented programming. A small garden where every plant is an object. Exercises 0 to 6 are written, the polishing is still going on.",
+      py_note:"Recorded on 01.12.2026 from main, with Python 3.11.", py_ok:"✅ Output is correct, program exited without errors", py_area:"✅ Double-checked: %a × %b = %c",
+      p1_p:"My second Python module: object-oriented programming. A small garden where every plant is an object. All seven exercises (ex0 to ex6) are done.",
       p1_1:"Own classes with __init__ and methods like show() and grow()", p1_2:"Protecting data: setters reject negative values", p1_3:"Inheritance with super(): Flower, Tree and Vegetable inherit from Plant",
       p1_what:"Tap an exercise. This is the real terminal output of my classes.",
       p1_note:"Recorded on 01.12.2026 from main, with Python 3.11.", p1_sec:"✅ Checked: both negative values rejected, state stays at 25.0cm and 30 days", p1_grow:"✅ Double-checked: 3.0 + 15 × 2.1 = %v cm", p1_seed:"✅ Checked: 0 seeds before bloom(), 42 after, stats count 1 show",
+      p2_p:"My third Python module: error handling. How a program deals with bad input and errors without crashing. The first exercises are written, the work is still going on.",
+      p2_1:"Catching errors with try / except so the program keeps running", p2_2:"Raising my own errors with raise, e.g. for temperatures above 40 °C", p2_3:"Catching different error types on purpose: ValueError, ZeroDivisionError, FileNotFoundError, TypeError",
       h_demo:"Live demos",
       d_intro:"This isn't an animation pretending to be code. I ran my real code and recorded the real output. The page just plays it back.",
       lf_what:"Tap a function. You'll see the call and what my library returns.",
@@ -789,7 +807,7 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
   var DEMO = {"gnl":{"4":[["R","Hall"],["R","o 42"],["R","!\nIc"],["L","Hallo 42!\n"],["R","h le"],["R","se i"],["R","mmer"],["R"," nur"],["R"," ein"],["R"," paa"],["R","r Ze"],["R","iche"],["R","n.\nU"],["L","Ich lese immer nur ein paar Zeichen.\n"],["R","nd b"],["R","aue "],["R","dara"],["R","us g"],["R","anze"],["R"," Zei"],["R","len."],["R","\nEnd"],["L","Und baue daraus ganze Zeilen.\n"],["R","e"],["R",""],["L","Ende"],["R",""],["N"]],"10":[["R","Hallo 42!\n"],["L","Hallo 42!\n"],["R","Ich lese i"],["R","mmer nur e"],["R","in paar Ze"],["R","ichen.\nUnd"],["L","Ich lese immer nur ein paar Zeichen.\n"],["R"," baue dara"],["R","us ganze Z"],["R","eilen.\nEnd"],["L","Und baue daraus ganze Zeilen.\n"],["R","e"],["R",""],["L","Ende"],["R",""],["N"]],"42":[["R","Hallo 42!\nIch lese immer nur ein paar Zeic"],["L","Hallo 42!\n"],["R","hen.\nUnd baue daraus ganze Zeilen.\nEnde"],["L","Ich lese immer nur ein paar Zeichen.\n"],["L","Und baue daraus ganze Zeilen.\n"],["R",""],["L","Ende"],["R",""],["N"]]},"pf":[{"fmt":"\"Hallo %s!\\n\"","args":"\"Berke\"","out":"Hallo Berke!\n","ret":13,"same":true},{"fmt":"\"%d + %d = %d\\n\"","args":"19, 23, 19 + 23","out":"19 + 23 = 42\n","ret":13,"same":true},{"fmt":"\"Akku: %i%%\\n\"","args":"87","out":"Akku: 87%\n","ret":10,"same":true},{"fmt":"\"Temperatur: %d Grad\\n\"","args":"-5","out":"Temperatur: -5 Grad\n","ret":20,"same":true},{"fmt":"\"Note: %c\\n\"","args":"'A'","out":"Note: A\n","ret":8,"same":true},{"fmt":"\"42 in Hex: %x\\n\"","args":"42","out":"42 in Hex: 2a\n","ret":14,"same":true},{"fmt":"\"Farbe: #%X\\n\"","args":"0x3DDC84","out":"Farbe: #3DDC84\n","ret":15,"same":true},{"fmt":"\"%u Bytes\\n\"","args":"4096","out":"4096 Bytes\n","ret":11,"same":true},{"fmt":"\"x liegt bei %p\\n\"","args":"&x","out":"x liegt bei 0x7fffbef634dc\n","ret":27,"same":true},{"fmt":"\"Name: %s\\n\"","args":"NULL","out":"Name: (null)\n","ret":13,"same":true}],"lf":[{"call":"ft_split(\"Mannheim,Heilbronn,,42\", ',')","out":["Mannheim","Heilbronn","42"],"ref":"split","ok":true},{"call":"ft_strtrim(\"   hallo   \", \" \")","out":"hallo","ref":"trim","ok":true},{"call":"ft_substr(\"get_next_line\", 4, 4)","out":"next","ref":"substr","ok":true},{"call":"ft_strjoin(\"Berke \", \"Alca\")","out":"Berke Alca","ref":"join","ok":true},{"call":"ft_strmapi(\"heilbronn\", ft_toupper)","out":"HEILBRONN","ref":"mapi","ok":true},{"call":"ft_itoa(-2147483648)","out":"-2147483648","ref":"itoa","ok":true},{"call":"ft_atoi(\"   -42abc\")","out":-42,"ref":"atoi","ok":true},{"call":"ft_strlen(\"42 Heilbronn\")","out":12,"ref":"strlen","ok":true},{"call":"ft_strrchr(\"a/b/c.txt\", '/')","out":"/c.txt","ref":"strrchr","ok":true}]}
 ;
 
-  var PY = [{"cmd": "python3 ex0/ft_hello_garden.py", "in": [], "out": "Hello, Garden Community!\n", "ok": true}, {"cmd": "python3 ex1/ft_garden_name.py", "in": ["Heilbronn Garden"], "out": "Enter garden name: Heilbronn Garden\nGarden: Heilbronn Garden\nStatus: Growing well!\n", "ok": true}, {"cmd": "python3 ex2/ft_plot_area.py", "in": ["12", "7"], "out": "Enter length: 12\nEnter width: 7\nPlot area: 84\n", "ok": true}, {"cmd": "python3 ex2/ft_plot_area.py", "in": ["42", "5"], "out": "Enter length: 42\nEnter width: 5\nPlot area: 210\n", "ok": true}];
+  var PY = [{"cmd": "python3 ex0/ft_hello_garden.py", "in": [], "out": "Hello, Garden Community!\n", "ok": true, "lab": "ex0"}, {"cmd": "python3 ex1/ft_garden_name.py", "in": ["Heilbronn Garden"], "out": "Enter garden name: Heilbronn Garden\nGarden: Heilbronn Garden\nStatus: Growing well!\n", "ok": true, "lab": "ex1"}, {"cmd": "python3 ex2/ft_plot_area.py", "in": ["12", "7"], "out": "Enter length: 12\nEnter width: 7\nPlot area: 84\n", "ok": true, "lab": "ex2", "c": {"de": "✅ Nachgerechnet: 12 × 7 = 84", "en": "✅ Double-checked: 12 × 7 = 84"}}, {"cmd": "python3 ex3/ft_harvest_total.py", "in": ["4", "7", "9"], "out": "Day 1 harvest: 4\nDay 2 harvest: 7\nDay 3 harvest: 9\nTotal harvest: 20\n", "ok": true, "lab": "ex3", "c": {"de": "✅ Nachgerechnet: 4 + 7 + 9 = 20", "en": "✅ Double-checked: 4 + 7 + 9 = 20"}}, {"cmd": "python3 ex4/ft_plant_age.py", "in": ["75"], "out": "Enter plant age in days: 75\nPlant is ready to harvest!\n", "ok": true, "lab": "ex4", "c": {"de": "✅ Geprüft: 75 > 60, also erntereif", "en": "✅ Checked: 75 > 60, so ready to harvest"}}, {"cmd": "python3 ex5/ft_water_reminder.py", "in": ["1"], "out": "Days since last watering: 1\nPlants are fine\n", "ok": true, "lab": "ex5", "c": {"de": "✅ Geprüft: 1 ist nicht mehr als 2, also kein Gießen nötig", "en": "✅ Checked: 1 is not more than 2, so no watering needed"}}, {"cmd": "python3 ex6/ft_count_harvest_iterative.py", "in": ["5"], "out": "Days until harvest: 5\nDay 1\nDay 2\nDay 3\nDay 4\nDay 5\nHarvest time!\n", "ok": true, "lab": "ex6", "c": {"de": "✅ Geprüft: genau 5 Tage gezählt (Schleife)", "en": "✅ Checked: exactly 5 days counted (loop)"}}, {"cmd": "python3 -c \"from ft_count_harvest_recursive import *; ft_count_harvest_recursive()\"", "in": ["5"], "out": "Days until harvest: 5\nDay 1\nDay 2\nDay 3\nDay 4\nDay 5\nHarvest time!\n", "ok": true, "lab": "ex6 rec", "c": {"de": "✅ Geprüft: gleiches Ergebnis wie die Schleife, diesmal rekursiv", "en": "✅ Checked: same result as the loop, this time recursive"}}, {"cmd": "python3 -c \"from ft_seed_inventory import *; ft_seed_inventory('tomato', 15, 'packets'); ft_seed_inventory('carrot', 8, 'grams'); ft_seed_inventory('lettuce', 12, 'area'); ft_seed_inventory('basil', 3, 'boxes')\"", "in": [], "out": "Tomato seeds: 15 packets available\nCarrot seeds: 8 grams total\nLettuce seeds: covers 12 square meters\nUnknown unit type\n", "ok": true, "lab": "ex7", "c": {"de": "✅ Geprüft: alle vier Fälle von if / elif / else", "en": "✅ Checked: all four branches of if / elif / else"}}];
   var PY1 = [{"cmd": "python3 ex1/ft_garden_data.py", "out": "=== Garden Plant Registry ===\nRose: 25cm, 30 days old\nSunflower: 80cm, 45 days old\nCactus: 125cm, 120 days old\n", "ok": true}, {"cmd": "python3 ex3/ft_plant_factory.py", "out": "=== Plant Factory Output ===\nCreated: Rose: 25.0cm, 30 days old\nCreated: Oak: 200.0cm, 365 days old\nCreated: Cactus: 5.0cm, 90 days old\nCreated: Sunflower: 80.0cm, 45 days old\nCreated: Fern: 15.0cm, 120 days old\n", "ok": true}, {"cmd": "python3 ex4/ft_garden_security.py", "out": "=== Garden Security System ===\nPlant created: Rose: 15.0cm, 10 days old\n\nHeight updated: 25cm\nAge updated: 30 days\n\nRose: Error, height can't be negative\nHeight update rejected\nRose: Error, age can't be negative\nAge update rejected\n\nCurrent state: Rose: 25.0cm, 30 days old\n", "ok": true, "chk": "sec"}, {"cmd": "python3 ex5/ft_plant_types.py", "out": "=== Garden Plant Types ===\n----------- Flower -----------\nTulip: 12.5cm, 7 days old\n Color: yellow\n Tulip has not bloomed yet\n> tulip.bloom()\nTulip: 12.5cm, 7 days old\n Color: yellow\n Tulip is blooming beautifully!\n\n----------- Tree -----------\nBirch: 350.0cm, 900 days old\n Trunk diameter: 8.5cm\n> birch.produce_shade()\nTree Birch now produces a shade of 350.0cm long and 8.5cm wide.\n\n----------- Vegetable -----------\nCarrot: 3.0cm, 5 days old\n Harvest season: October\n Nutritional value: 0\n> carrot grows and ages for 15 days\nCarrot: 34.5cm, 20 days old\n Harvest season: October\n Nutritional value: 15\n", "ok": true, "chk": "grow", "v": 34.5}, {"cmd": "python3 ex6/ft_garden_analytics.py", "out": "rose: 2.0cm, 3 days old\n Color: red\n rose has not bloomed yet\n Seeds: 0\nrose: 2.0cm, 3 days old\n Color: red\n rose is blooming beautifully!\n Seeds: 42\nUnknown plant: 0.0cm, 0 days old\nStats: 0 grow, 0 age, 1 show\n", "ok": true, "chk": "seed"}];
 
   var root = document.documentElement;
@@ -864,7 +882,7 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
     var btns = $("py-btns"), term = $("py-term"), ok = $("py-ok"), cur = 0, timer = null;
     PY.forEach(function(d, i){
       var b = document.createElement("button"); b.type = "button"; b.className = "cb fn";
-      b.textContent = d.cmd.split("/")[0].replace("python3 ", "") + (i === 3 ? " (2)" : "");
+      b.textContent = d.lab;
       b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
       b.addEventListener("click", function(){ show(i, true); }); btns.appendChild(b);
     });
@@ -884,7 +902,7 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
       clearTimeout(timer); ok.textContent = "";
       function fin(){
         if (!d.ok){ ok.textContent = "⚠"; return; }
-        ok.textContent = d["in"].length === 2 ? t("py_area").replace("%a", d["in"][0]).replace("%b", d["in"][1]).replace("%c", (+d["in"][0]) * (+d["in"][1])) : t("py_ok");
+        ok.textContent = d.c ? d.c[lang] : t("py_ok");
       }
       if (!anim || rm){ term.innerHTML = head + paint(d, d.out.length); fin(); return; }
       var n = 0;
