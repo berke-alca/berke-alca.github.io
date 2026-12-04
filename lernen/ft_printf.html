@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ft_printf – Lernbuch</title>
+<meta name="description" content="Lernbuch von Berke Alca: printf selbst gebaut – variadische Funktionen, Format-Strings, Zahlen in Basis 10 und 16, Zeiger und Rückgabewerte in C.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="lernbuch.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="../">Berke Alca</a>
+    <span class="crumb">/ <a href="./">Lernbuch</a> / ft_printf</span>
+    <span class="sp"></span>
+    <button class="tb" id="theme" type="button" aria-label="Hell / Dunkel"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="display:block"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="progress"></div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="Inhalt"><span class="kicker">Inhalt</span><ol></ol></nav>
+
+  <article class="kapitel" data-kapitel="ft_printf">
+    <header class="khead">
+      <span class="kicker">Kapitel 03 · C</span>
+      <h1>ft_printf</h1>
+      <p class="lead">Du hast <code>printf</code> hundertmal benutzt. Jetzt baust du es selbst. Dabei lernst du, wie eine Funktion beliebig viele Argumente annimmt, wie aus einer Zahl Ziffern werden und warum <code>-1</code> plötzlich <code>4294967295</code> heißen kann.</p>
+      <ul class="facts">
+        <li>Sprache <b>C</b></li>
+        <li>Stil <b>Norminette</b></li>
+        <li>Ergebnis <b>libftprintf.a</b></li>
+        <li>Konversionen <b>cspdiuxX%</b></li>
+        <li class="ok">✅ bestanden</li>
+      </ul>
+    </header>
+
+    <details class="toc-m"><summary>Inhalt</summary><ol></ol></details>
+
+    <section class="glance">
+      <span class="kicker">Auf einen Blick</span>
+      <h2>Worum es im Subject geht</h2>
+      <p>Du schreibst die Funktion <code>int ft_printf(const char *, ...);</code>, die sich wie das echte <code>printf</code> verhält – für eine feste Auswahl an Konversionen. Abgegeben wird keine ausführbare Datei, sondern eine <b>Library</b> <code>libftprintf.a</code>, die mit <code>ar</code> gebaut wird. Erlaubt sind nur <code>malloc</code>, <code>free</code>, <code>write</code> und die <code>va_*</code>-Makros (<code>va_start</code>, <code>va_arg</code>, <code>va_copy</code>, <code>va_end</code>), dazu deine libft. Die Puffer-Verwaltung des Originals sollst du <b>nicht</b> nachbauen.</p>
+      <ul>
+        <li>Variadische Funktionen: wie man an Argumente kommt, deren Anzahl man vorher nicht kennt</li>
+        <li>Einen Format-String Zeichen für Zeichen lesen und bei <code>%</code> reagieren</li>
+        <li>Pro Konversion den richtigen Typ aus der Argumentliste holen</li>
+        <li>Zahlen in Text verwandeln: dezimal, hexadezimal, mit und ohne Vorzeichen</li>
+        <li>Adressen als <code>0x…</code> ausgeben</li>
+        <li>Zählen, wie viele Zeichen insgesamt geschrieben wurden (der Rückgabewert)</li>
+        <li>Eine statische Library bauen, die deine libft mit einschließt</li>
+      </ul>
+      <p>Pflicht sind <code>%c %s %p %d %i %u %x %X %%</code>. Der Bonus (Flags wie <code>-0.</code>, Feldbreite, <code>#</code>, Leerzeichen, <code>+</code>) ist in meiner Lösung nicht dabei.</p>
+      <p class="src">Grundlage: meine Lösung in <a href="https://github.com/berke-alca/CoreCurriculum/tree/main/ft_printf" target="_blank" rel="noopener">CoreCurriculum/ft_printf</a>, das Subject, <code>man 3 printf</code> und <code>man 3 stdarg</code>.</p>
+    </section>
+
+    <!-- 3.1 -->
+    <section class="topic" id="variadisch">
+      <h2><span class="num">3.1</span> Variadische Funktionen</h2>
+      <p>Eine normale C-Funktion hat eine feste Parameterliste. <code>printf</code> nicht: Mal bekommt es ein Argument, mal zehn. Funktionen mit variabler Argumentanzahl heißen <b>variadisch</b>. Du erkennst sie an den drei Punkten <code>...</code> (Ellipse) am Ende der Parameterliste.</p>
+      <figure class="code" data-lang="c" data-mine data-file="ft_printf/ft_printf.h" data-lines="13-30">
+<pre><code>#ifndef FT_PRINTF_H
+# define FT_PRINTF_H
+
+# include "libft/libft.h"
+# include &lt;stdarg.h&gt;
+
+int	ft_printf(const char *format, ...);
+int	which_char(char chr, va_list *args);
+int	print_percent(void);
+int	print_char(char c);
+int	print_string(char *str);
+int	print_int(int i);
+int	print_unsigned(unsigned int u);
+int	print_xhex(unsigned int u);
+int	print_xhex_big(unsigned int u);
+int	print_pointer(void *ptr);
+
+#endif</code></pre>
+        <figcaption><b>Header:</b> <code>ft_printf</code> hat genau einen festen Parameter (<code>format</code>) und danach <code>...</code>. <code>&lt;stdarg.h&gt;</code> liefert den Typ <code>va_list</code> und die Makros.</figcaption>
+      </figure>
+      <p>Vor den <code>...</code> muss mindestens ein <b>benannter</b> Parameter stehen. Er hat zwei Aufgaben: <code>va_start</code> braucht ihn als Startpunkt, und er muss der Funktion irgendwie verraten, <i>wie viele</i> Argumente <i>welchen Typs</i> folgen. Bei <code>printf</code> erledigt das der Format-String: jedes <code>%d</code> sagt „hier kommt ein <code>int</code>“.</p>
+      <h3>Die Werkzeuge aus <code>&lt;stdarg.h&gt;</code></h3>
+      <div class="tscroll"><table>
+        <thead><tr><th>Makro</th><th>Was es tut</th></tr></thead>
+        <tbody>
+          <tr><td><code>va_list ap;</code></td><td>Ein „Lesezeichen“ in der Argumentliste. Merkt sich, welches Argument als Nächstes dran ist.</td></tr>
+          <tr><td><code>va_start(ap, last)</code></td><td>Setzt das Lesezeichen hinter den letzten benannten Parameter <code>last</code>.</td></tr>
+          <tr><td><code>va_arg(ap, TYP)</code></td><td>Liefert das nächste Argument als <code>TYP</code> und schiebt das Lesezeichen weiter.</td></tr>
+          <tr><td><code>va_end(ap)</code></td><td>Räumt auf. Muss zu jedem <code>va_start</code> in derselben Funktion passen.</td></tr>
+          <tr><td><code>va_copy(dst, src)</code></td><td>Kopiert ein Lesezeichen, wenn du die Liste zweimal durchlaufen willst (auch danach <code>va_end(dst)</code>).</td></tr>
+        </tbody>
+      </table></div>
+      <p>Ein kleines, vollständiges Beispiel: Die erste Zahl sagt, wie viele Zahlen folgen.</p>
+      <figure class="code" data-lang="c">
+<pre><code>#include &lt;stdarg.h&gt;
+#include &lt;stdio.h&gt;
+
+int	sum(int n, ...)
+{
+	va_list	ap;
+	int		s;
+
+	s = 0;
+	va_start(ap, n);
+	while (n--)
+		s += va_arg(ap, int);
+	va_end(ap);
+	return (s);
+}
+
+int	main(void)
+{
+	printf("%d\n", sum(3, 10, 20, 12));
+	return (0);
+}</code></pre>
+      </figure>
+      <div class="out">42</div>
+      <h3>Was <code>va_arg</code> <i>nicht</i> weiß</h3>
+      <p>Im Maschinencode stehen die Argumente einfach hintereinander (in Registern und auf dem Stack). Es gibt <b>keine</b> Typ-Information und <b>kein</b> Ende-Zeichen. <code>va_arg</code> glaubt dir blind: Sagst du <code>int</code>, liest es die Bytes als <code>int</code>. Sagst du <code>char *</code>, obwohl ein <code>int</code> übergeben wurde, bekommst du eine kaputte Adresse – und beim Dereferenzieren meist einen Segfault. Liest du mehr Argumente, als übergeben wurden, liest du Müll.</p>
+      <aside class="note falle"><b>Falle</b>
+        <p>Darum ist <code>printf("%s", 42)</code> so gefährlich: Der Compiler warnt zwar (mit <code>-Wformat</code>, das in <code>-Wall</code> steckt), aber zur Laufzeit prüft niemand etwas. Format-String und Argumente müssen zusammenpassen – das ist allein die Verantwortung des Aufrufers.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>va_start</code> → einmal am Anfang · <code>va_arg</code> → pro Argument einmal, mit dem richtigen Typ · <code>va_end</code> → einmal am Ende. Die Anzahl und die Typen kennt nur der Format-String.</p>
+      </aside>
+    </section>
+
+    <!-- 3.2 -->
+    <section class="topic" id="promotion">
+      <h2><span class="num">3.2</span> Default Argument Promotion: warum <code>%c</code> ein <code>int</code> liest</h2>
+      <p>Bei <code>%c</code> würdest du intuitiv <code>va_arg(args, char)</code> schreiben. Das ist falsch. Der Grund heißt <b>Default Argument Promotion</b> (Standard-Typerweiterung): Alles, was an die <code>...</code> übergeben wird, wird vorher automatisch „hochgestuft“.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Du übergibst</th><th>Ankommen tut</th><th>Also lesen mit</th></tr></thead>
+        <tbody>
+          <tr><td><code>char</code>, <code>signed char</code>, <code>unsigned char</code></td><td><code>int</code></td><td><code>va_arg(ap, int)</code></td></tr>
+          <tr><td><code>short</code>, <code>unsigned short</code></td><td><code>int</code></td><td><code>va_arg(ap, int)</code></td></tr>
+          <tr><td><code>float</code></td><td><code>double</code></td><td><code>va_arg(ap, double)</code></td></tr>
+          <tr><td><code>int</code>, <code>unsigned int</code>, <code>long</code>, Zeiger …</td><td>unverändert</td><td>der eigene Typ</td></tr>
+        </tbody>
+      </table></div>
+      <p>Sogar ein Zeichen-Literal wie <code>'A'</code> ist in C schon vom Typ <code>int</code>. Der Compiler warnt, wenn du es falsch machst:</p>
+      <figure class="code" data-lang="c">
+<pre><code>char	c = va_arg(ap, char);   /* falsch */</code></pre>
+      </figure>
+      <div class="out">warning: 'char' is promoted to 'int' when passed through '...'</div>
+      <p>Meine Lösung macht es richtig: <code>int</code> aus der Liste holen und dann an eine Funktion übergeben, die ein <code>char</code> erwartet. Dabei wird der Wert ganz normal auf ein Byte gekürzt – genau wie das echte <code>printf</code>, das den <code>int</code> in ein <code>unsigned char</code> umwandelt.</p>
+      <figure class="code" data-lang="c" data-mine data-file="ft_printf/ft_printf.c" data-lines="48-49">
+<pre><code>	if (chr == 'c')
+		return (print_char(va_arg(*args, int)));</code></pre>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="ft_printf/ft_char.c" data-lines="15-19">
+<pre><code>int	print_char(char c)
+{
+	ft_putchar_fd(c, 1);
+	return (1);
+}</code></pre>
+        <figcaption><b>ft_char.c:</b> Ein Zeichen, ein <code>write</code>, Rückgabe 1. Auch das Null-Byte <code>'\0'</code> wird geschrieben und gezählt – wie beim Original.</figcaption>
+      </figure>
+      <aside class="note merke"><b>Merke</b>
+        <p>Durch <code>...</code> kommt nie ein <code>char</code>, <code>short</code> oder <code>float</code> an. Kleiner als <code>int</code> gibt es dort nicht.</p>
+      </aside>
+    </section>
+
+    <!-- 3.3 -->
+    <section class="topic" id="format-string">
+      <h2><span class="num">3.3</span> Den Format-String durchlaufen</h2>
+      <p>Das Herz von <code>ft_printf</code> ist eine einfache Schleife über den Format-String. Es gibt nur zwei Fälle:</p>
+      <ul>
+        <li><b>Normales Zeichen:</b> direkt ausgeben, Zähler um 1 erhöhen.</li>
+        <li><b><code>%</code>:</b> das <i>nächste</i> Zeichen ist der <b>Konversions-Bezeichner</b> (conversion specifier). Den passenden Wert holen, ausgeben, die Anzahl der geschriebenen Zeichen addieren – und beide Zeichen überspringen.</li>
+      </ul>
+      <figure class="code" data-lang="c" data-mine data-file="ft_printf/ft_printf.c" data-lines="16-43">
+<pre><code>int	ft_printf(const char *format, ...)
+{
+	int		i;
+	int		sum;
+	va_list	args;
+
+	if (!format)
+		return (-1);
+	sum = 0;
+	i = 0;
+	va_start(args, format);
+	while (format[i] != '\0')
+	{
+		if (format[i] == '%' &amp;&amp; format[i + 1] != '\0')
+		{
+			sum += which_char(format[i + 1], &amp;args);
+			i++;
+		}
+		else
+		{
+			ft_putchar_fd(format[i], 1);
+			sum++;
+		}
+		i++;
+	}
+	va_end(args);
+	return (sum);
+}</code></pre>
+        <figcaption><b>ft_printf.c:</b> Bei <code>%</code> wird <code>i</code> zweimal erhöht (einmal im <code>if</code>, einmal am Schleifenende), damit der Bezeichner nicht noch einmal als normales Zeichen ausgegeben wird.</figcaption>
+      </figure>
+      <h3>Schritt für Schritt: <code>ft_printf("Hi %s!", "Berke")</code></h3>
+      <div class="tscroll"><table>
+        <thead><tr><th><code>i</code></th><th>Zeichen</th><th>Aktion</th><th><code>sum</code></th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td><code>H</code></td><td>ausgeben</td><td>1</td></tr>
+          <tr><td>1</td><td><code>i</code></td><td>ausgeben</td><td>2</td></tr>
+          <tr><td>2</td><td><code>␣</code></td><td>ausgeben</td><td>3</td></tr>
+          <tr><td>3</td><td><code>%</code></td><td><code>which_char('s', …)</code> → schreibt „Berke“, liefert 5; <code>i</code> springt auf 5</td><td>8</td></tr>
+          <tr><td>5</td><td><code>!</code></td><td>ausgeben</td><td>9</td></tr>
+          <tr><td>6</td><td><code>\0</code></td><td>Schleife endet, <code>va_end</code>, Rückgabe</td><td>9</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Die Randfälle</h3>
+      <ul>
+        <li><b><code>format == NULL</code>:</b> Meine Funktion gibt sofort <code>-1</code> zurück, bevor <code>va_start</code> läuft. Das echte <code>printf</code> stürzt hier je nach System ab; <code>-1</code> ist die freundliche Variante.</li>
+        <li><b><code>%</code> ganz am Ende</b> (<code>"abc%"</code>): Die Bedingung <code>format[i + 1] != '\0'</code> verhindert, dass über das Ende hinaus gelesen wird. Ohne sie würde <code>i</code> hinter das <code>'\0'</code> springen und die Schleife im fremden Speicher weiterlaufen.</li>
+      </ul>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Die Schleife ist kurz und sauber, und die <code>'\0'</code>-Prüfung nach <code>%</code> ist eine Stelle, die viele vergessen. Was bei <code>"abc%"</code> passiert, ist laut C-Standard <i>undefiniert</i>, deshalb ist jede vernünftige Reaktion erlaubt: meine Version druckt <code>abc%</code> und gibt 4 zurück, glibc druckt nichts und gibt <code>-1</code> zurück (beides getestet).</p>
+        <p>Kleinigkeit: <code>#include &lt;stdio.h&gt;</code> in <code>ft_printf.c</code> stammt vom auskommentierten Test-<code>main</code> und wird sonst nicht gebraucht.</p>
+      </aside>
+    </section>
+
+    <!-- 3.4 -->
+    <section class="topic" id="dispatch">
+      <h2><span class="num">3.4</span> Dispatch: eine Funktion pro Konversion</h2>
+      <p><b>Dispatch</b> heißt „verteilen“: Ein zentraler Ort schaut sich den Bezeichner an und ruft die passende Funktion auf. Bei mir ist das <code>which_char</code>. Hier passiert auch das Wichtigste des ganzen Projekts: <b>Jede Konversion legt fest, mit welchem Typ <code>va_arg</code> liest.</b></p>
+      <figure class="code" data-lang="c" data-mine data-file="ft_printf/ft_printf.c" data-lines="45-65">
+<pre><code>int	which_char(char chr, va_list *args)
+{
+	(void)args;
+	if (chr == 'c')
+		return (print_char(va_arg(*args, int)));
+	else if (chr == 's')
+		return (print_string(va_arg(*args, char *)));
+	else if (chr == 'p')
+		return (print_pointer(va_arg(*args, void *)));
+	else if (chr == 'd' || chr == 'i' )
+		return (print_int(va_arg(*args, int)));
+	else if (chr == 'u')
+		return (print_unsigned(va_arg(*args, unsigned int)));
+	else if (chr == 'x')
+		return (print_xhex(va_arg(*args, unsigned int)));
+	else if (chr == 'X')
+		return (print_xhex_big(va_arg(*args, unsigned int)));
+	else if (chr == '%')
+		return (print_percent());
+	return (0);
+}</code></pre>
+        <figcaption><b>which_char:</b> Liest genau ein Argument (außer bei <code>%%</code>, das keins verbraucht) und gibt zurück, wie viele Zeichen gedruckt wurden.</figcaption>
+      </figure>
+      <h3>Warum <code>va_list *</code> und nicht <code>va_list</code>?</h3>
+      <p>Wenn du eine <code>va_list</code> <i>als Wert</i> an eine andere Funktion übergibst und die darin <code>va_arg</code> aufruft, ist der Zustand deiner eigenen <code>va_list</code> danach laut C-Standard <b>unbestimmt</b>. Auf x86-64 Linux klappt es zufällig, weil <code>va_list</code> dort intern ein Array ist (und Arrays als Zeiger übergeben werden). Auf anderen Plattformen ist es eine Kopie, und das nächste <code>%d</code> würde wieder das <i>erste</i> Argument lesen.</p>
+      <p>Mit <code>&amp;args</code> übergibst du die Adresse. <code>va_arg(*args, …)</code> schiebt dann garantiert das Original-Lesezeichen weiter. Das ist die portable, saubere Lösung.</p>
+      <h3>Die einfachen Fälle: <code>%s</code> und <code>%%</code></h3>
+      <figure class="code" data-lang="c" data-mine data-file="ft_printf/ft_string.c" data-lines="15-24">
+<pre><code>int	print_string(char *str)
+{
+	int	size;
+
+	if (str == NULL)
+		return (print_string("(null)"));
+	size = ft_strlen(str);
+	write(1, str, size);
+	return (size);
+}</code></pre>
+        <figcaption><b>ft_string.c:</b> Ein <code>NULL</code>-String wird wie bei glibc als <code>(null)</code> ausgegeben (6 Zeichen). Der rekursive Aufruf mit einem Literal ist ein netter Trick: kein doppelter Code.</figcaption>
+      </figure>
+      <p><code>%%</code> ist die einzige Konversion ohne Argument: Sie druckt ein <code>%</code> und gibt 1 zurück. Ohne sie gäbe es keinen Weg, ein Prozentzeichen auszugeben.</p>
+      <aside class="note falle"><b>Falle</b>
+        <p><code>printf("%s", NULL)</code> ist laut Standard undefiniert. glibc druckt freundlicherweise <code>(null)</code>, andere Systeme stürzen ab. Die Tester an der 42 erwarten das glibc-Verhalten, deshalb gehört der <code>NULL</code>-Check rein – sonst crasht <code>ft_strlen(NULL)</code>.</p>
+      </aside>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <ul>
+          <li><code>(void)args;</code> in Zeile 47 ist überflüssig. So eine Zeile braucht man nur, um die Warnung „unused parameter“ zu unterdrücken, aber <code>args</code> wird ja benutzt.</li>
+          <li>Unbekannte Bezeichner wie <code>%k</code> oder <code>%5d</code> werden still verschluckt: <code>which_char</code> gibt 0 zurück, beide Zeichen sind weg. Aus <code>"a%kb"</code> wird <code>ab</code>, glibc druckt <code>a%kb</code> (getestet). Laut Subject musst du nur die neun Konversionen können, das ist also kein Fehler – nur gut zu wissen, wenn ein Test „komisch“ aussieht.</li>
+          <li>Statt der <code>if</code>/<code>else if</code>-Kette wäre ein <code>switch (chr)</code> denkbar, aber die Norm verbietet <code>switch</code>. Die Kette ist also genau richtig.</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- 3.5 -->
+    <section class="topic" id="dezimal">
+      <h2><span class="num">3.5</span> Zahlen in Ziffern verwandeln: <code>%d</code> und <code>%i</code></h2>
+      <p><code>write</code> kann nur Bytes schreiben, keine Zahlen. Die Zahl <code>42</code> muss also erst zu den Zeichen <code>'4'</code> und <code>'2'</code> werden. Das Grundrezept für jede Basis:</p>
+      <ul>
+        <li><code>n % 10</code> liefert die <b>letzte</b> Ziffer (<code>42 % 10 = 2</code>).</li>
+        <li><code>n / 10</code> schneidet sie ab (<code>42 / 10 = 4</code>).</li>
+        <li>Aus der Ziffer wird ein Zeichen mit <code>+ '0'</code> (<code>2 + '0' = '2'</code>, weil die Ziffern in ASCII hintereinander liegen).</li>
+      </ul>
+      <p>Problem: So bekommst du die Ziffern <b>rückwärts</b>. Es gibt zwei Lösungen: von hinten in einen String schreiben (meine) oder Rekursion (siehe 3.7).</p>
+      <figure class="code" data-lang="c" data-mine data-file="ft_printf/ft_int.c" data-lines="15-27">
+<pre><code>int	print_int(int i)
+{
+	char	*number;
+	int		return_value;
+
+	number = ft_itoa(i);
+	if (number == NULL)
+		return (-1);
+	return_value = ft_strlen(number);
+	print_string(number);
+	free(number);
+	return (return_value);
+}</code></pre>
+        <figcaption><b>ft_int.c:</b> Wiederverwendung aus libft: <code>ft_itoa</code> baut den String, <code>print_string</code> schreibt ihn, <code>free</code> räumt auf. Die Länge des Strings ist genau die Anzahl gedruckter Zeichen.</figcaption>
+      </figure>
+      <p>Und so arbeitet mein <code>ft_itoa</code> aus der libft:</p>
+      <figure class="code" data-lang="c" data-mine data-file="ft_printf/libft/ft_itoa.c" data-lines="15-57">
+<pre><code>static int	laength(int n)
+{
+	int	laength;
+
+	laength = 0;
+	if (n &lt;= 0)
+	{
+		laength++;
+	}
+	while (n != 0)
+	{
+		n = n / 10;
+		laength++;
+	}
+	return (laength);
+}
+
+char	*ft_itoa(int n)
+{
+	char	*new_arr;
+	int		index;
+	long	temp;
+
+	temp = n;
+	index = laength(n);
+	new_arr = malloc(sizeof(char) * (index + 1));
+	if (!new_arr)
+		return (NULL);
+	new_arr[index--] = '\0';
+	if (n == 0)
+		new_arr[0] = '0';
+	if (n &lt; 0)
+	{
+		new_arr[0] = '-';
+		temp = -temp;
+	}
+	while (temp &gt; 0)
+	{
+		new_arr[index--] = temp % 10 + '0';
+		temp = temp / 10;
+	}
+	return (new_arr);
+}</code></pre>
+        <figcaption><b>ft_itoa:</b> Erst Stellen zählen (ein Extra-Platz für <code>'-'</code> oder <code>'0'</code>), dann genau so viel Speicher holen und den String von hinten füllen.</figcaption>
+      </figure>
+      <h3>Der Sonderfall <code>INT_MIN</code></h3>
+      <p>Ein <code>int</code> reicht von <code>-2147483648</code> bis <code>2147483647</code>. Die negative Seite hat eine Zahl mehr. Deshalb ist <code>-(-2147483648)</code> als <code>int</code> ein Überlauf (undefiniertes Verhalten) – das Ergebnis passt einfach nicht hinein. Mein <code>ft_itoa</code> umgeht das elegant: Es kopiert die Zahl zuerst in einen <code>long temp</code> (64 Bit) und negiert erst dort. Die Längenfunktion arbeitet dagegen mit dem negativen Wert weiter, das ist ebenfalls sicher, weil <code>/ 10</code> eine negative Zahl nie überlaufen lässt.</p>
+      <div class="out">ft_printf("%d %i", INT_MIN, INT_MAX)  →  -2147483648 2147483647   (22 Zeichen, wie printf)</div>
+      <aside class="note bruecke"><b>Aus libft kennst du …</b>
+        <p><code>ft_itoa</code> und <code>ft_putnbr_fd</code> aus <a href="libft.html">libft</a> sind genau diese Idee. In ft_printf benutzt du deine libft zum ersten Mal wirklich als Werkzeugkasten.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>% Basis</code> holt die letzte Ziffer, <code>/ Basis</code> schneidet sie ab. Vor dem Negieren in einen größeren Typ wechseln, sonst kippt <code>INT_MIN</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 3.6 -->
+    <section class="topic" id="unsigned">
+      <h2><span class="num">3.6</span> signed vs. unsigned: <code>%u</code> und negative Zahlen</h2>
+      <p>Ein <code>int</code> und ein <code>unsigned int</code> haben beide 32 Bit. Der Unterschied ist nur, wie die Bits <b>gelesen</b> werden. Negative Zahlen speichert der Computer im <b>Zweierkomplement</b> (two's complement): <code>-1</code> sind 32 Einsen. Als <code>unsigned</code> gelesen ist das die größte Zahl, <code>4294967295</code>.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Bits (hex)</th><th>als <code>int</code> (<code>%d</code>)</th><th>als <code>unsigned</code> (<code>%u</code>)</th></tr></thead>
+        <tbody>
+          <tr><td><code>0x0000002A</code></td><td>42</td><td>42</td></tr>
+          <tr><td><code>0x7FFFFFFF</code></td><td>2147483647</td><td>2147483647</td></tr>
+          <tr><td><code>0x80000000</code></td><td>-2147483648</td><td>2147483648</td></tr>
+          <tr><td><code>0xFFFFFFD6</code></td><td>-42</td><td>4294967254</td></tr>
+          <tr><td><code>0xFFFFFFFF</code></td><td>-1</td><td>4294967295</td></tr>
+        </tbody>
+      </table></div>
+      <p>Faustregel: Als <code>unsigned</code> gelesen ist eine negative Zahl <code>n</code> einfach <code>n + 2³²</code>. Deshalb gibt <code>printf("%u", -1)</code> <code>4294967295</code> aus. Weil die Bits gleich bleiben, liest <code>%u</code> mit <code>va_arg(*args, unsigned int)</code> – und schon stimmt die Interpretation.</p>
+      <figure class="code" data-lang="c" data-mine data-file="ft_printf/ft_unsigned.c" data-lines="32-52">
+<pre><code>char	*ft_itoa_unsigned(unsigned int n)
+{
+	char	*new_arr;
+	int		index;
+	long	temp;
+
+	temp = n;
+	index = laength(n);
+	new_arr = malloc(sizeof(char) * (index + 1));
+	if (!new_arr)
+		return (NULL);
+	new_arr[index--] = '\0';
+	if (n == 0)
+		new_arr[0] = '0';
+	while (temp &gt; 0)
+	{
+		new_arr[index--] = temp % 10 + '0';
+		temp = temp / 10;
+	}
+	return (new_arr);
+}</code></pre>
+        <figcaption><b>ft_unsigned.c:</b> Dasselbe Rezept wie <code>ft_itoa</code>, nur ohne Minus-Zweig. Ein <code>unsigned int</code> kann nicht negativ sein.</figcaption>
+      </figure>
+      <div class="out">printf("%d %u %x", -42, -42, -42)  →  -42 4294967254 ffffffd6</div>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <ul>
+          <li><code>laength</code> prüft <code>if (n &lt;= 0)</code>. Bei einem <code>unsigned int</code> kann <code>n</code> nie kleiner als 0 sein, die Bedingung ist also gleich <code>n == 0</code>. Funktioniert, aber <code>n == 0</code> sagt klarer, was gemeint ist (Überbleibsel aus der <code>int</code>-Version).</li>
+          <li><code>long temp</code> ist hier nicht mehr nötig, denn es gibt nichts zu negieren. <code>unsigned int temp</code> würde reichen. Auf 64-Bit-Linux passt ein <code>unsigned int</code> aber problemlos in <code>long</code>, also kein Fehler.</li>
+          <li><code>ft_itoa_unsigned</code> ist nicht <code>static</code> und steht auch nicht im Header. Als Hilfsfunktion nur für diese Datei sollte sie <code>static</code> sein – so wie in <code>ft_xhex.c</code>.</li>
+        </ul>
+      </aside>
+      <aside class="note falle"><b>Falle</b>
+        <p>Vergleiche mit gemischten Typen: <code>if (-1 &lt; 1u)</code> ist <b>falsch</b>, weil <code>-1</code> dafür in <code>unsigned</code> umgewandelt wird und zu 4294967295 wird. Bei <code>size_t</code> (z. B. von <code>ft_strlen</code>) passiert dir das schnell.</p>
+      </aside>
+    </section>
+
+    <!-- 3.7 -->
+    <section class="topic" id="hex">
+      <h2><span class="num">3.7</span> Hexadezimal: <code>%x</code>, <code>%X</code> und beliebige Basen</h2>
+      <p>Im Hexadezimalsystem (Basis 16) gibt es 16 Ziffern: <code>0–9</code> und dann <code>a–f</code> für 10 bis 15. Eine Hex-Ziffer steht genau für 4 Bit, zwei Hex-Ziffern für ein Byte. Deshalb sieht man Speicher und Bitmuster fast immer in Hex.</p>
+      <p>Beispiel <code>255</code>: <code>255 % 16 = 15</code> → <code>f</code>, <code>255 / 16 = 15</code>; <code>15 % 16 = 15</code> → <code>f</code>, <code>15 / 16 = 0</code> → fertig. Ergebnis <code>ff</code>.</p>
+      <h3>Der Trick mit dem Ziffern-String</h3>
+      <p>Statt <code>+ '0'</code> (klappt nur für 0–9) nimmst du die Ziffer als <b>Index</b> in einen String: <code>"0123456789abcdef"[13]</code> ist <code>'d'</code>. Ein String-Literal ist ein <code>char</code>-Array, also darfst du es direkt indexieren.</p>
+      <figure class="code" data-lang="c" data-mine data-file="ft_printf/ft_xhex.c" data-lines="32-52">
+<pre><code>static char	*ft_itoa_hex(unsigned int n)
+{
+	char	*new_arr;
+	int		index;
+	long	temp;
+
+	temp = n;
+	index = laength(n);
+	new_arr = malloc(sizeof(char) * (index + 1));
+	if (!new_arr)
+		return (NULL);
+	new_arr[index--] = '\0';
+	if (n == 0)
+		new_arr[0] = '0';
+	while (temp &gt; 0)
+	{
+		new_arr[index--] = "0123456789abcdef"[temp % 16];
+		temp = temp / 16;
+	}
+	return (new_arr);
+}</code></pre>
+        <figcaption><b>ft_xhex.c:</b> Gleiche Struktur wie <code>ft_itoa</code>, nur <code>% 16</code>, <code>/ 16</code> und der Ziffern-String. <code>ft_xhex_big.c</code> ist identisch bis auf <code>"0123456789ABCDEF"</code>.</figcaption>
+      </figure>
+      <p><code>%x</code> liest ebenfalls <code>unsigned int</code>. Negative Zahlen erscheinen deshalb als ihr Bitmuster: <code>-1</code> → <code>ffffffff</code>. Es gibt kein Minus in Hex-Ausgabe.</p>
+      <h3>Eine Funktion für alle Basen (rekursiv)</h3>
+      <p>Rekursion löst das „Ziffern kommen rückwärts“-Problem ohne <code>malloc</code>: Die Funktion ruft sich erst für den vorderen Teil (<code>n / base</code>) auf und schreibt <i>danach</i> ihre eigene, letzte Ziffer. So erscheinen die Ziffern in der richtigen Reihenfolge.</p>
+      <figure class="code" data-lang="c">
+<pre><code>int	put_base(unsigned long n, char *digits, unsigned long base)
+{
+	int	count;
+
+	count = 0;
+	if (n &gt;= base)
+		count = put_base(n / base, digits, base);
+	write(1, &amp;digits[n % base], 1);
+	return (count + 1);
+}
+
+/* put_base(255,  "0123456789abcdef", 16)  -&gt;  ff    gibt 2 zurück */
+/* put_base(4242, "0123456789", 10)        -&gt;  4242  gibt 4 zurück */
+/* put_base(10,   "01", 2)                 -&gt;  1010  gibt 4 zurück */</code></pre>
+        <figcaption>Kein Speicher, keine Längenfunktion, und die Anzahl der Zeichen fällt nebenbei ab. Die Basis ist einfach die Länge des Ziffern-Strings.</figcaption>
+      </figure>
+      <p>Damit decken <b>eine</b> Funktion und drei Ziffern-Strings <code>%u</code>, <code>%x</code>, <code>%X</code> und (mit <code>"0x"</code> davor) <code>%p</code> ab. Für <code>%d</code> schreibst du bei negativen Zahlen erst ein <code>'-'</code> und rufst sie dann mit <code>-(long)n</code> auf.</p>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>In <code>ft_xhex.c</code>, <code>ft_xhex_big.c</code> und <code>ft_pointer.c</code> steht dreimal fast derselbe Code (<code>laength</code> + <code>ft_itoa_hex</code>), nur Typ und Ziffern-String unterscheiden sich. Er funktioniert in allen drei Fällen korrekt – aber wenn du einen Fehler findest, musst du ihn dreimal beheben. Eine gemeinsame Funktion mit dem Ziffern-String als Parameter (wie <code>put_base</code> oben) würde das zusammenfassen.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>digits[n % base]</code> statt <code>n % base + '0'</code> – dann funktioniert dieselbe Funktion für jede Basis von 2 bis 16.</p>
+      </aside>
+    </section>
+
+    <!-- 3.8 -->
+    <section class="topic" id="pointer">
+      <h2><span class="num">3.8</span> Zeiger ausgeben: <code>%p</code></h2>
+      <p>Ein Zeiger ist eine Adresse, also eine Zahl. <code>%p</code> zeigt sie in Hex mit <code>0x</code> davor, z. B. <code>0x7ffd5c3a1e4c</code>. Auf einem 64-Bit-System ist ein Zeiger 8 Byte groß. Ein <code>unsigned int</code> (4 Byte) würde die obere Hälfte abschneiden. Deshalb wird der Zeiger in einen 8-Byte-Typ umgewandelt: <code>unsigned long</code> (auf Linux 64 Bit) oder, ganz sauber, <code>uintptr_t</code> aus <code>&lt;stdint.h&gt;</code> – der Typ, der laut Standard genau für „Zeiger als Zahl“ gedacht ist.</p>
+      <figure class="code" data-lang="c" data-mine data-file="ft_printf/ft_pointer.c" data-lines="54-69">
+<pre><code>int	print_pointer(void *ptr)
+{
+	int		counter;
+	char	*number;
+
+	counter = 0;
+	if (!ptr)
+		return (print_string("(nil)"));
+	ft_putchar_fd('0', 1);
+	ft_putchar_fd('x', 1);
+	counter = 2;
+	number = ft_itoa_ptr((unsigned long)ptr);
+	counter += print_string(number);
+	free(number);
+	return (counter);
+}</code></pre>
+        <figcaption><b>ft_pointer.c:</b> <code>NULL</code> wird zu <code>(nil)</code> (5 Zeichen), sonst <code>0x</code> + Hex-Ziffern. Die 2 für <code>"0x"</code> wird mitgezählt.</figcaption>
+      </figure>
+      <h3><code>(nil)</code> oder <code>0x0</code>?</h3>
+      <p>Wie <code>%p</code> genau aussieht, legt der C-Standard nicht fest („implementation-defined“). glibc unter Linux druckt für <code>NULL</code> <code>(nil)</code>, macOS druckt <code>0x0</code>. Du musst dich für das System entscheiden, auf dem getestet wird – an der 42 Heilbronn ist das Linux.</p>
+      <div class="out">ft_printf("%p", NULL)              →  (nil)                 5 Zeichen
+ft_printf("%p", &amp;x)                →  0x7fff5493455c        14 Zeichen
+ft_printf("%p", (void *)ULONG_MAX) →  0xffffffffffffffff    18 Zeichen</div>
+      <p>Alle drei Ausgaben und Rückgabewerte sind identisch mit dem echten <code>printf</code>.</p>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p><code>%p</code> ist korrekt, inklusive der höchsten Adresse. Eine Stelle fehlt aber: Das Ergebnis von <code>ft_itoa_ptr</code> wird nicht auf <code>NULL</code> geprüft (in <code>ft_int.c</code> und den Hex-Dateien schon). Schlägt <code>malloc</code> fehl, landet <code>NULL</code> in <code>print_string</code>, und die Ausgabe ist <code>0x(null)</code> mit Rückgabewert 8. Getestet, indem ich <code>malloc</code> per <code>-Wl,--wrap=malloc</code> absichtlich <code>NULL</code> zurückgeben ließ. Die Lösung: wie in den anderen Dateien <code>if (number == NULL) return (-1);</code> – noch besser vor dem Schreiben von <code>"0x"</code>.</p>
+      </aside>
+      <aside class="note falle"><b>Falle</b>
+        <p><code>va_arg(*args, unsigned int)</code> für <code>%p</code> lesen und dann casten geht schief: Auf 64 Bit liest du nur die halbe Adresse. Immer erst als <code>void *</code> lesen, dann in einen 8-Byte-Typ umwandeln.</p>
+      </aside>
+    </section>
+
+    <!-- 3.9 -->
+    <section class="topic" id="rueckgabe">
+      <h2><span class="num">3.9</span> Der Rückgabewert und Fehlerfälle</h2>
+      <p><code>printf</code> gibt zurück, <b>wie viele Zeichen</b> es geschrieben hat (ohne ein abschließendes <code>'\0'</code>, das ja nicht geschrieben wird), oder einen <b>negativen Wert</b>, wenn ein Fehler passiert ist. Die wenigsten benutzen das je, aber die Tester prüfen es bei jedem Aufruf.</p>
+      <p>Meine Lösung setzt das mit einem einfachen Vertrag um: <b>Jede <code>print_*</code>-Funktion gibt zurück, wie viele Zeichen sie geschrieben hat.</b> <code>ft_printf</code> addiert alles in <code>sum</code>. Das ist klar, testbar und leicht zu erweitern.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Aufruf</th><th>Ausgabe</th><th>Rückgabe</th></tr></thead>
+        <tbody>
+          <tr><td><code>ft_printf("%c|%c|%c", 'A', 0, 'z')</code></td><td><code>A|\0|z</code></td><td>5</td></tr>
+          <tr><td><code>ft_printf("%s|%s", "", "hi")</code></td><td><code>|hi</code></td><td>3</td></tr>
+          <tr><td><code>ft_printf("%s", NULL)</code></td><td><code>(null)</code></td><td>6</td></tr>
+          <tr><td><code>ft_printf("%x", 0)</code></td><td><code>0</code></td><td>1</td></tr>
+          <tr><td><code>ft_printf("%%")</code></td><td><code>%</code></td><td>1</td></tr>
+        </tbody>
+      </table></div>
+      <p>Alle Werte habe ich gegen das echte <code>printf</code> geprüft – identisch.</p>
+      <h3>Was, wenn etwas schiefgeht?</h3>
+      <p>Zwei Dinge können scheitern: <code>malloc</code> (kein Speicher) und <code>write</code> (z. B. Ausgabe geschlossen, Platte voll). Ein sauberes <code>ft_printf</code> würde in beiden Fällen sofort aufhören und <code>-1</code> zurückgeben. Dazu muss jede Hilfsfunktion <code>-1</code> melden und <code>ft_printf</code> danach prüfen, statt einfach zu addieren:</p>
+      <figure class="code" data-lang="c">
+<pre><code>		if (format[i] == '%' &amp;&amp; format[i + 1] != '\0')
+		{
+			ret = which_char(format[i + 1], &amp;args);
+			if (ret == -1)
+			{
+				va_end(args);
+				return (-1);
+			}
+			sum += ret;
+			i++;
+		}</code></pre>
+        <figcaption>Fehler weiterreichen statt aufaddieren. Unter der Norm musst du dafür Zeilen sparen, z. B. indem du die Schleife in eine Hilfsfunktion auslagerst.</figcaption>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <ul>
+          <li><b>malloc-Fehler:</b> <code>print_int</code>, <code>print_unsigned</code> und die Hex-Funktionen geben bei <code>malloc</code>-Fehler korrekt <code>-1</code> zurück. Aber <code>ft_printf</code> rechnet dann <code>sum += -1</code> und macht weiter. Getestet mit erzwungenem <code>malloc</code>-Fehler: <code>ft_printf("ab%dcd", 42)</code> druckt <code>abcd</code> (4 Zeichen) und gibt <b>3</b> zurück. Die Prüfung oben würde das beheben.</li>
+          <li><b>write-Fehler:</b> Der Rückgabewert von <code>write</code> wird nirgends geprüft. Mit geschlossener Ausgabe (<code>./test &gt;&amp;-</code>) oder <code>&gt; /dev/full</code> gibt mein <code>ft_printf("hallo %d\n", 42)</code> trotzdem 9 zurück, das echte (ungepufferte) <code>printf</code> gibt <code>-1</code>. Das Subject verlangt diese Prüfung nicht ausdrücklich, und die meisten Tester prüfen es nicht – aber es ist genau der Unterschied zwischen „läuft“ und „robust“.</li>
+        </ul>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Rückgabe = Anzahl wirklich geschriebener Bytes, bei Fehler <code>-1</code>. Jeder Baustein meldet seine Anzahl, der Chef addiert – und bricht ab, sobald einer <code>-1</code> meldet.</p>
+      </aside>
+    </section>
+
+    <!-- 3.10 -->
+    <section class="topic" id="library">
+      <h2><span class="num">3.10</span> Die Library bauen und gegen printf testen</h2>
+      <p>Eine <b>statische Library</b> (<code>.a</code>, „archive“) ist ein Paket aus <code>.o</code>-Dateien. Beim Linken nimmt sich der Linker daraus nur die Objektdateien, die wirklich gebraucht werden. Das Subject verlangt <code>libftprintf.a</code>, gebaut mit <code>ar</code>. Wer libft benutzt, muss deren Funktionen mit in die Library packen – sonst fehlen beim Linken <code>ft_itoa</code>, <code>ft_strlen</code> und Co.</p>
+      <figure class="code" data-lang="make" data-mine data-file="ft_printf/Makefile" data-lines="19-31">
+<pre><code>OBJ = $(SRC:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(LIBFT) $(OBJ)
+	cp $(LIBFT) $(NAME)
+	ar rcs $(NAME) $(OBJ)
+
+$(LIBFT):
+	$(MAKE) -C $(LIBFT_DIR)
+
+%.o: %.c ft_printf.h
+	$(CC) $(CFLAGS) -c $&lt; -o $@</code></pre>
+        <figcaption><b>Makefile:</b> Erst libft mit ihrem eigenen Makefile bauen (<code>$(MAKE) -C</code>), dann <code>libft.a</code> als Startpunkt kopieren und die eigenen <code>.o</code>-Dateien dazupacken.</figcaption>
+      </figure>
+      <h3>Was die Teile bedeuten</h3>
+      <ul>
+        <li><code>ar rcs</code>: <b>r</b> = Dateien einfügen oder ersetzen, <b>c</b> = Archiv ohne Meldung anlegen, <b>s</b> = Inhaltsverzeichnis (Symbol-Index) schreiben, damit der Linker schnell findet, welche Funktion wo steckt.</li>
+        <li><code>cp $(LIBFT) $(NAME)</code>: Die fertige libft wird die Grundlage. Danach enthält <code>libftprintf.a</code> 52 Objektdateien: 43 aus libft und 9 eigene (mit <code>ar t libftprintf.a</code> nachgezählt).</li>
+        <li><code>$(MAKE) -C libft</code>: wechselt ins Verzeichnis und startet dort <code>make</code>. <code>$(MAKE)</code> statt <code>make</code> gibt Optionen korrekt weiter.</li>
+        <li><code>%.o: %.c ft_printf.h</code>: Ändert sich der Header, werden alle <code>.o</code> neu gebaut.</li>
+        <li>Ein zweites <code>make</code> sagt „Nothing to be done“ – es wird nicht unnötig neu gelinkt (relink). Das prüfen die Evaluatoren.</li>
+      </ul>
+      <aside class="note bruecke"><b>Aus libft kennst du …</b>
+        <p>Das Makefile-Grundgerüst (<code>all</code>, <code>clean</code>, <code>fclean</code>, <code>re</code>, <code>.PHONY</code>) kommt aus <a href="libft.html">libft</a>. Neu ist nur, dass ein Makefile ein anderes aufruft.</p>
+      </aside>
+      <h3>Testen gegen das Original</h3>
+      <p>Der beste Test: dasselbe Format an <code>ft_printf</code> und <code>printf</code> geben und <b>Ausgabe und Rückgabewert</b> vergleichen.</p>
+      <figure class="code" data-lang="c">
+<pre><code>#include "ft_printf.h"
+#include &lt;stdio.h&gt;
+#include &lt;limits.h&gt;
+
+#define T(...) do { \
+	fflush(stdout); int a = ft_printf(__VA_ARGS__); \
+	fflush(stdout); printf(" |ft=%d\n", a); \
+	fflush(stdout); int b = printf(__VA_ARGS__); \
+	fflush(stdout); printf(" |or=%d\n", b); } while (0)
+
+int	main(void)
+{
+	T("%d %i", INT_MIN, INT_MAX);
+	T("%u", -1);
+	T("%x %X", -1, 255);
+	return (0);
+}</code></pre>
+        <figcaption>Kompilieren mit <code>cc test.c libftprintf.a</code>. Das Makro ist nur zum Testen – in der Abgabe verbietet die Norm mehrzeilige Makros.</figcaption>
+      </figure>
+      <div class="out">-2147483648 2147483647 |ft=22
+-2147483648 2147483647 |or=22
+4294967295 |ft=10
+4294967295 |or=10
+ffffffff FF |ft=11
+ffffffff FF |or=11</div>
+      <aside class="note falle"><b>Falle: Puffer</b>
+        <p>Das echte <code>printf</code> sammelt Text in einem <b>Puffer</b> und schreibt ihn erst bei <code>'\n'</code> (im Terminal), wenn der Puffer voll ist, oder am Programmende. Dein <code>ft_printf</code> schreibt sofort mit <code>write</code>. Mischst du beide, kommt die Ausgabe in falscher Reihenfolge an – besonders, wenn du in eine Datei oder Pipe umleitest. Darum das <code>fflush(stdout)</code> vor jedem Wechsel.</p>
+      </aside>
+      <p>Zusätzlich lohnen sich die bekannten Tester (Francinette, Paco), aber erst nachdem du die Randfälle selbst verstanden hast: <code>NULL</code> bei <code>%s</code> und <code>%p</code>, <code>INT_MIN</code>, <code>0</code>, <code>%c</code> mit <code>'\0'</code>, <code>-1</code> bei <code>%u</code>/<code>%x</code>, leere Strings.</p>
+    </section>
+
+    <section class="fehler" id="fallen">
+      <span class="kicker">Häufige Fehler und Fallen</span>
+      <h2>Darauf achten</h2>
+      <ol>
+        <li><b><code>va_arg(ap, char)</code></b>Durch <code>...</code> kommt nie ein <code>char</code> an, sondern ein <code>int</code>. Für <code>%c</code> immer <code>va_arg(ap, int)</code>.</li>
+        <li><b><code>va_list</code> als Kopie weitergeben</b>Liest eine Hilfsfunktion mit <code>va_arg</code> aus einer kopierten <code>va_list</code>, ist das Original danach unbestimmt. Als Zeiger (<code>&amp;args</code>) übergeben.</li>
+        <li><b><code>%</code> am Stringende</b>Ohne Prüfung auf <code>format[i + 1] != '\0'</code> springt <code>i</code> über das Ende und die Schleife liest fremden Speicher.</li>
+        <li><b><code>INT_MIN</code> negieren</b><code>-(-2147483648)</code> passt nicht in einen <code>int</code>. Erst in <code>long</code> umwandeln oder die Zahl negativ verarbeiten.</li>
+        <li><b><code>%x</code> / <code>%u</code> als <code>int</code> lesen</b>Dann bekommst du bei negativen Zahlen ein Minus. Als <code>unsigned int</code> lesen, dann stimmt <code>ffffffff</code> bzw. <code>4294967295</code>.</li>
+        <li><b><code>%p</code> mit 4 Byte</b>Ein Zeiger hat auf 64 Bit 8 Byte. In <code>unsigned long</code> / <code>uintptr_t</code> umwandeln, nicht in <code>unsigned int</code>.</li>
+        <li><b><code>NULL</code> vergessen</b><code>%s</code> mit <code>NULL</code> → <code>(null)</code>, <code>%p</code> mit <code>NULL</code> → <code>(nil)</code> (Linux). Ohne Check crasht <code>ft_strlen</code>.</li>
+        <li><b>Rückgabewert falsch gezählt</b><code>"0x"</code> nicht mitgezählt, <code>'\0'</code> bei <code>%c</code> nicht gezählt oder <code>-1</code> einfach aufaddiert. Immer Ausgabe <i>und</i> Rückgabe vergleichen.</li>
+        <li><b>libft nicht in der Library</b>Nur die eigenen <code>.o</code> ins Archiv gepackt → beim Linken fehlen <code>ft_itoa</code> und Co. libft.a mit einpacken.</li>
+      </ol>
+    </section>
+
+    <section class="spick" id="spickzettel">
+      <span class="kicker">Zum Nachschlagen</span>
+      <h2>Spickzettel</h2>
+      <div class="card tscroll"><table>
+        <thead><tr><th>Konversion</th><th>va_arg-Typ</th><th>Ausgabe</th><th>Beispiel → Ergebnis</th></tr></thead>
+        <tbody>
+          <tr><td>%c</td><td><code>int</code></td><td>ein Zeichen</td><td><code>'A'</code> → <code>A</code></td></tr>
+          <tr><td>%s</td><td><code>char *</code></td><td>String bis <code>'\0'</code>, <code>NULL</code> → <code>(null)</code></td><td><code>"hi"</code> → <code>hi</code></td></tr>
+          <tr><td>%p</td><td><code>void *</code></td><td><code>0x</code> + Hex, <code>NULL</code> → <code>(nil)</code></td><td><code>&amp;x</code> → <code>0x7ffd…</code></td></tr>
+          <tr><td>%d / %i</td><td><code>int</code></td><td>Dezimal mit Vorzeichen</td><td><code>-42</code> → <code>-42</code></td></tr>
+          <tr><td>%u</td><td><code>unsigned int</code></td><td>Dezimal ohne Vorzeichen</td><td><code>-1</code> → <code>4294967295</code></td></tr>
+          <tr><td>%x</td><td><code>unsigned int</code></td><td>Hex, klein</td><td><code>255</code> → <code>ff</code></td></tr>
+          <tr><td>%X</td><td><code>unsigned int</code></td><td>Hex, groß</td><td><code>255</code> → <code>FF</code></td></tr>
+          <tr><td>%%</td><td>– (kein Argument)</td><td>ein <code>%</code></td><td><code>%%</code> → <code>%</code></td></tr>
+        </tbody>
+      </table></div>
+      <div class="card tscroll" style="margin-top:16px"><table>
+        <thead><tr><th>Werkzeug</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>int f(const char *fmt, ...)</td><td>Variadische Funktion, mindestens ein benannter Parameter</td></tr>
+          <tr><td>va_list ap;</td><td>Lesezeichen in der Argumentliste</td></tr>
+          <tr><td>va_start(ap, fmt)</td><td>Lesezeichen hinter <code>fmt</code> setzen</td></tr>
+          <tr><td>va_arg(ap, T)</td><td>Nächstes Argument als <code>T</code> holen</td></tr>
+          <tr><td>va_arg(*p, T)</td><td>Dasselbe über einen <code>va_list *</code> in einer Hilfsfunktion</td></tr>
+          <tr><td>va_end(ap)</td><td>Aufräumen, Pflicht zu jedem <code>va_start</code></td></tr>
+          <tr><td>n % base / n / base</td><td>Letzte Ziffer / Ziffer abschneiden</td></tr>
+          <tr><td>"0123456789abcdef"[d]</td><td>Ziffer <code>d</code> als Zeichen</td></tr>
+          <tr><td>ar rcs lib.a *.o</td><td>Statische Library bauen</td></tr>
+          <tr><td>fflush(stdout)</td><td>printf-Puffer leeren (beim Testen)</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <nav class="pager" aria-label="Kapitel"></nav>
+  </article>
+</div>
+
+<footer><div class="wrap"><span>Lernbuch · Berke Alca · 42 Heilbronn</span><a href="./">Alle Kapitel</a></div></footer>
+<script src="lernbuch.js"></script>
+</body>
+</html>

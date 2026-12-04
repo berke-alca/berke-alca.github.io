@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>libft – Lernbuch</title>
+<meta name="description" content="Lernbuch von Berke Alca: libft – die libc in C nachgebaut. Zeiger, Strings, Speicher mit malloc und free, ft_split, verkettete Listen, Makefile und statische Bibliothek.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="lernbuch.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="../">Berke Alca</a>
+    <span class="crumb">/ <a href="./">Lernbuch</a> / libft</span>
+    <span class="sp"></span>
+    <button class="tb" id="theme" type="button" aria-label="Hell / Dunkel"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="display:block"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="progress"></div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="Inhalt"><span class="kicker">Inhalt</span><ol></ol></nav>
+
+  <article class="kapitel" data-kapitel="libft">
+    <header class="khead">
+      <span class="kicker">Kapitel 01 · C</span>
+      <h1>libft</h1>
+      <p class="lead">Die eigene C-Bibliothek. Du baust Funktionen wie <code>strlen</code>, <code>memcpy</code> und <code>atoi</code> selbst nach und lernst dabei, was in C wirklich unter der Haube passiert: Zeiger, Bytes, Speicher und wer ihn wieder freigibt.</p>
+      <ul class="facts">
+        <li>Sprache <b>C</b></li>
+        <li>Stil <b>Norminette</b></li>
+        <li>Flags <b>-Wall -Wextra -Werror</b></li>
+        <li>Ergebnis <b>libft.a</b></li>
+        <li class="ok">✅ bestanden</li>
+      </ul>
+    </header>
+
+    <details class="toc-m"><summary>Inhalt</summary><ol></ol></details>
+
+    <section class="glance">
+      <span class="kicker">Auf einen Blick</span>
+      <h2>Worum es im Subject geht</h2>
+      <p>libft ist das erste Projekt im Common Core. Am Ende steht eine statische Bibliothek <code>libft.a</code>, die du in späteren Projekten wiederverwenden darfst. Das Subject teilt die Arbeit in drei Teile: <b>Teil 1</b> baut Funktionen der C-Standardbibliothek (libc) mit dem Präfix <code>ft_</code> nach. <b>Teil 2</b> sind zusätzliche Funktionen, die es in der libc so nicht gibt (<code>ft_split</code>, <code>ft_itoa</code>, <code>ft_strjoin</code> …). Der <b>Listen-Teil</b> (im Subject der Bonus) bringt verkettete Listen mit <code>t_list</code>.</p>
+      <ul>
+        <li>Wie Zeiger und Adressen funktionieren und warum ein String nur ein Zeiger auf das erste Zeichen ist</li>
+        <li>Strings, die mit <code>'\0'</code> enden, und sichere Kopierfunktionen mit Puffergröße</li>
+        <li>Rohen Speicher Byte für Byte bearbeiten mit <code>void *</code> und <code>unsigned char</code></li>
+        <li>Speicher auf dem Heap holen (<code>malloc</code>) und zurückgeben (<code>free</code>), ohne Leaks</li>
+        <li>Zahlen in Text verwandeln und zurück, inklusive Randfällen wie <code>INT_MIN</code></li>
+        <li>Funktionszeiger und verkettete Listen</li>
+        <li>Ein Makefile schreiben, das eine Bibliothek mit <code>ar</code> baut und nicht unnötig neu linkt</li>
+      </ul>
+      <p class="src">Grundlage: meine Lösungen in <a href="https://github.com/berke-alca/CoreCurriculum/tree/main/libft" target="_blank" rel="noopener">CoreCurriculum/libft</a> und das Subject des Projekts.</p>
+    </section>
+
+    <!-- 1.1 -->
+    <section class="topic" id="zeiger">
+      <h2><span class="num">1.1</span> Zeiger und Adressen</h2>
+      <p>Der Arbeitsspeicher ist eine lange Reihe von Bytes. Jedes Byte hat eine Nummer, seine <b>Adresse</b>. Ein <b>Pointer</b> (Zeiger) ist eine Variable, in der eine solche Adresse steht. Er „zeigt“ also auf eine Stelle im Speicher. Fast jede Funktion in libft bekommt Zeiger als Parameter – deshalb ist dieses Thema die Grundlage für alles andere.</p>
+      <h3>Die zwei Operatoren <code>&amp;</code> und <code>*</code></h3>
+      <ul>
+        <li><code>&amp;x</code> heißt „Adresse von <code>x</code>“.</li>
+        <li><code>*p</code> heißt „der Wert an der Adresse, die in <code>p</code> steht“ (<b>Dereferenzieren</b>). Damit kannst du lesen und auch schreiben.</li>
+      </ul>
+      <figure class="code" data-lang="c">
+<pre><code>int		x = 42;
+int		*px = &amp;x;	/* px zeigt auf x */
+
+*px = 7;			/* schreibt über den Zeiger in x */
+printf("%d\n", x);</code></pre>
+      </figure>
+      <div class="out">7</div>
+      <p>Der Typ vor dem <code>*</code> sagt, <b>was</b> an der Adresse liegt: <code>int *</code> zeigt auf einen <code>int</code>, <code>char *</code> auf ein <code>char</code>. Davon hängt ab, wie viele Bytes beim Dereferenzieren gelesen werden und wie weit <code>p + 1</code> springt.</p>
+      <h3>Arrays und Zeigerarithmetik</h3>
+      <p>Ein Array liegt am Stück im Speicher. Übergibst du es an eine Funktion, kommt dort nur die Adresse des ersten Elements an. <code>p + 1</code> zeigt auf das <b>nächste Element</b> (bei <code>char</code> ein Byte weiter, bei <code>int</code> meist vier Bytes). Und <code>p[i]</code> ist nur eine Kurzschreibweise für <code>*(p + i)</code>.</p>
+      <figure class="code" data-lang="c">
+<pre><code>char	name[] = "berke";
+char	*p = name;
+
+printf("%c %c %c\n", *p, *(p + 1), p[1]);
+printf("%zu %zu\n", sizeof(name), sizeof(p));</code></pre>
+      </figure>
+      <div class="out">b e e
+6 8</div>
+      <p>Die zweite Zeile zeigt einen wichtigen Unterschied: <code>sizeof(name)</code> ist 6 (fünf Buchstaben plus <code>'\0'</code>), weil der Compiler das Array kennt. <code>sizeof(p)</code> ist 8, die Größe einer Adresse auf einem 64-Bit-System. In einer Funktion, die nur einen Zeiger bekommt, kannst du die Länge eines Arrays deshalb <b>nicht</b> mit <code>sizeof</code> herausfinden. Genau dafür gibt es <code>strlen</code> oder einen Parameter <code>n</code>.</p>
+      <h3><code>const</code> und das Zurückgeben von Adressen</h3>
+      <p><code>const char *s</code> heißt: Über diesen Zeiger wird nichts verändert. Das ist ein Versprechen an den Aufrufer. <code>ft_strchr</code> sucht ein Zeichen und gibt seine <b>Adresse</b> zurück. Weil die Rückgabe laut Prototyp <code>char *</code> ist, muss das <code>const</code> mit einem Cast entfernt werden:</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_strchr.c" data-lines="15-29">
+<pre><code>char	*ft_strchr(const char *s, int c)
+{
+	int	i;
+
+	i = 0;
+	while (s[i] != '\0')
+	{
+		if ((unsigned char)s[i] == (unsigned char)c)
+			return ((char *)&amp;s[i]);
+		i++;
+	}
+	if ((unsigned char)c == '\0')
+		return ((char *)&amp;s[i]);
+	return (0);
+}</code></pre>
+        <figcaption><b>ft_strchr:</b> <code>&amp;s[i]</code> ist die Adresse des gefundenen Zeichens. Der Aufrufer bekommt also keinen neuen String, sondern einen Zeiger mitten in den alten. Wird nichts gefunden, kommt <code>0</code> (also <code>NULL</code>) zurück.</figcaption>
+      </figure>
+      <aside class="note falle"><b>Falle</b>
+        <p><code>NULL</code> ist die Adresse „nirgendwo“. Dereferenzierst du einen <code>NULL</code>-Zeiger (<code>*p</code>, <code>p[0]</code>, <code>p-&gt;next</code>), stürzt das Programm mit <i>Segmentation fault</i> ab. Prüfe Zeiger, die <code>NULL</code> sein können, bevor du sie benutzt – vor allem Rückgaben von <code>malloc</code>.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>&amp;</code> = Adresse holen, <code>*</code> = an der Adresse lesen/schreiben. <code>p[i]</code> ist dasselbe wie <code>*(p + i)</code>. Eine Funktion bekommt von einem Array nur die Startadresse, nie die Länge.</p>
+      </aside>
+    </section>
+
+    <!-- 1.2 -->
+    <section class="topic" id="strings">
+      <h2><span class="num">1.2</span> Strings in C: alles endet mit '\0'</h2>
+      <p>C hat keinen eigenen String-Typ. Ein String ist einfach eine Folge von <code>char</code> im Speicher, die mit dem Nullbyte <code>'\0'</code> (Wert 0) endet. Dieses Byte heißt <b>Terminator</b>. Jede String-Funktion läuft so lange, bis sie es findet. Die Länge steht nirgends gespeichert, sie muss jedes Mal gezählt werden:</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_strlen.c" data-lines="15-25">
+<pre><code>size_t	ft_strlen(const char *text)
+{
+	size_t	counter;
+
+	counter = 0;
+	while (text[counter] != '\0')
+	{
+		counter++;
+	}
+	return (counter);
+}</code></pre>
+        <figcaption><b>ft_strlen:</b> zählt Zeichen bis zum Terminator. Das <code>'\0'</code> selbst wird nicht mitgezählt – <code>"berke"</code> hat Länge 5, braucht aber 6 Bytes.</figcaption>
+      </figure>
+      <h3>Warum <code>size_t</code>?</h3>
+      <p><code>size_t</code> ist ein vorzeichenloser Ganzzahltyp (<i>unsigned</i>), der groß genug für jede Speichergröße ist. Längen und Größen können nicht negativ sein, deshalb nutzen <code>strlen</code>, <code>malloc</code> und alle <code>mem</code>-Funktionen <code>size_t</code>. Die Kehrseite: <code>0 - 1</code> ergibt bei <code>size_t</code> keine <code>-1</code>, sondern die größte mögliche Zahl. Rückwärts zählende Schleifen brauchen deshalb Vorsicht.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_strrchr.c" data-lines="15-29">
+<pre><code>char	*ft_strrchr(const char *s, int c)
+{
+	size_t	i;
+
+	i = ft_strlen(s);
+	while (1)
+	{
+		if ((unsigned char)s[i] == (unsigned char)c)
+			return ((char *)&amp;s[i]);
+		if (i == 0)
+			break ;
+		i--;
+	}
+	return (NULL);
+}</code></pre>
+        <figcaption><b>ft_strrchr</b> sucht von hinten. Die Prüfung <code>if (i == 0) break ;</code> steht <b>vor</b> dem <code>i--</code>. So wird Index 0 noch geprüft, aber <code>i</code> rutscht nie unter 0. Mit <code>while (i &gt;= 0)</code> wäre das eine Endlosschleife, weil ein <code>size_t</code> immer <code>&gt;= 0</code> ist.</figcaption>
+      </figure>
+      <h3>Der Terminator ist auch ein Zeichen</h3>
+      <p>Laut man page findet <code>strchr(s, '\0')</code> den Terminator und gibt seine Adresse zurück, nicht <code>NULL</code>. Deshalb hat mein <code>ft_strchr</code> nach der Schleife die extra Abfrage <code>if ((unsigned char)c == '\0')</code>. Bei <code>ft_strrchr</code> passiert das automatisch, weil die Suche bei <code>s[ft_strlen(s)]</code>, also genau auf dem <code>'\0'</code>, beginnt.</p>
+      <h3>Warum <code>int c</code> und der Cast auf <code>unsigned char</code>?</h3>
+      <p>Die Originale nehmen das Zeichen als <code>int</code> entgegen (ein Erbe aus alten C-Zeiten). Verglichen wird aber als <code>unsigned char</code>. Ruft jemand <code>strchr(s, 'a' + 256)</code> auf, muss trotzdem <code>'a'</code> gefunden werden. Der Cast schneidet alles über einem Byte ab. Gängige Tester prüfen genau so etwas.</p>
+      <aside class="note merke"><b>Merke</b>
+        <p>Ein String ist ein <code>char</code>-Array mit <code>'\0'</code> am Ende. Länge = Zeichen <i>ohne</i> Terminator, Speicherbedarf = Länge + 1. Wer den Terminator vergisst, liest weiter in fremden Speicher.</p>
+      </aside>
+    </section>
+
+    <!-- 1.3 -->
+    <section class="topic" id="strlcpy">
+      <h2><span class="num">1.3</span> strlcpy und strlcat: Puffergrößen ernst nehmen</h2>
+      <p>Ein Puffer (<i>buffer</i>) ist ein Speicherbereich fester Größe, z. B. <code>char buf[10]</code>. Schreibst du mehr hinein, als hineinpasst, überschreibst du fremden Speicher (<b>Buffer Overflow</b>). <code>strlcpy</code> und <code>strlcat</code> bekommen deshalb die <b>gesamte Größe des Ziel-Puffers</b> als Parameter <code>size</code> und schreiben nie mehr als <code>size</code> Bytes – inklusive <code>'\0'</code>.</p>
+      <h3>strlcpy: kopieren mit Obergrenze</h3>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_strlcpy.c" data-lines="15-39">
+<pre><code>size_t	ft_strlcpy(char *dst, const char *src, size_t size)
+{
+	size_t	laengthsrc;
+	size_t	i;
+	size_t	counter;
+
+	laengthsrc = 0;
+	i = 0;
+	counter = 0;
+	while (src[counter] != '\0')
+	{
+		laengthsrc++;
+		counter++;
+	}
+	if (size &gt; 0)
+	{
+		while (src[i] != '\0' &amp;&amp; i &lt; size - 1)
+		{
+			dst[i] = src[i];
+			i++;
+		}
+		dst[i] = '\0';
+	}
+	return (laengthsrc);
+}</code></pre>
+        <figcaption><b>ft_strlcpy:</b> kopiert höchstens <code>size - 1</code> Zeichen und hängt immer ein <code>'\0'</code> an. Bei <code>size == 0</code> wird gar nichts geschrieben – sonst würde <code>size - 1</code> als <code>size_t</code> riesig werden.</figcaption>
+      </figure>
+      <h3>Der Rückgabewert: wie lang es hätte werden sollen</h3>
+      <p>Beide Funktionen geben <b>nicht</b> zurück, wie viel kopiert wurde, sondern wie lang der Ergebnis-String <b>ohne Kürzung</b> geworden wäre. Bei <code>strlcpy</code> ist das einfach <code>strlen(src)</code>. Damit kann der Aufrufer prüfen, ob etwas abgeschnitten wurde: <code>if (ret &gt;= size)</code> → gekürzt.</p>
+      <h3>strlcat: anhängen</h3>
+      <p><code>strlcat</code> hängt <code>src</code> hinten an <code>dst</code> an. <code>size</code> ist wieder die Größe des ganzen Puffers, nicht der freie Rest. Der freie Platz ist also <code>size - strlen(dst) - 1</code>.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_strlcat.c" data-lines="15-39">
+<pre><code>size_t	ft_strlcat(char *dst, const char *src, size_t size)
+{
+	size_t	dstlaength;
+	size_t	srclaength;
+	size_t	i;
+	size_t	space;
+
+	i = 0;
+	srclaength = 0;
+	dstlaength = 0;
+	while (dstlaength &lt; size &amp;&amp; dst[dstlaength] != '\0')
+		dstlaength++;
+	while (src[srclaength] != '\0')
+		srclaength++;
+	if (dstlaength &gt;= size)
+		return (size + srclaength);
+	space = size - dstlaength - 1;
+	while (src[i] != '\0' &amp;&amp; i &lt; space)
+	{
+		dst[dstlaength + i] = src[i];
+		i++;
+	}
+	dst[dstlaength + i] = '\0';
+	return (dstlaength + srclaength);
+}</code></pre>
+        <figcaption><b>ft_strlcat:</b> Die erste Schleife sucht das Ende von <code>dst</code>, schaut aber nie über <code>size</code> hinaus. Steht in den ersten <code>size</code> Bytes kein <code>'\0'</code>, ist der Puffer schon „voll“: Dann wird nichts angehängt und <code>size + strlen(src)</code> zurückgegeben.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c">
+<pre><code>char	buf[20] = "berke";
+
+printf("%zu ", ft_strlcat(buf, "alca", 8));
+printf("%s\n", buf);
+printf("%zu ", ft_strlcpy(buf, "hallo welt", 4));
+printf("%s\n", buf);</code></pre>
+      </figure>
+      <div class="out">9 berkeal
+10 hal</div>
+      <p>Bei <code>strlcat</code> mit <code>size = 8</code> passen 7 Zeichen plus <code>'\0'</code>: aus <code>"berke"</code> wird <code>"berkeal"</code>. Zurück kommt 9 = 5 + 4, also mehr als 8 → gekürzt. Bei <code>strlcpy</code> mit <code>size = 4</code> landen 3 Zeichen im Puffer, zurück kommt 10 = <code>strlen("hallo welt")</code>.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Fall</th><th>strlcpy gibt zurück</th><th>strlcat gibt zurück</th></tr></thead>
+        <tbody>
+          <tr><td>Alles passt</td><td><code>strlen(src)</code></td><td><code>strlen(dst) + strlen(src)</code></td></tr>
+          <tr><td>Gekürzt</td><td><code>strlen(src)</code> (≥ size)</td><td><code>strlen(dst) + strlen(src)</code> (≥ size)</td></tr>
+          <tr><td><code>size</code> ≤ <code>strlen(dst)</code></td><td>–</td><td><code>size + strlen(src)</code></td></tr>
+        </tbody>
+      </table></div>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>In <code>ft_strlcpy</code> zählen <code>laengthsrc</code> und <code>counter</code> genau dasselbe. Eine Variable reicht – oder gleich <code>ft_strlen(src)</code> aufrufen. Das spart Zeilen, und die Norm erlaubt nur 25 Zeilen pro Funktion. Gleiches Muster in <code>ft_strdup</code>: Dort sind <code>terminator</code> und <code>laenghts1</code> nach der ersten Schleife immer gleich.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>size</code> = Größe des <b>ganzen</b> Ziel-Puffers. Rückgabe = gewünschte Länge. <code>ret &gt;= size</code> heißt: Es wurde abgeschnitten.</p>
+      </aside>
+    </section>
+
+    <!-- 1.4 -->
+    <section class="topic" id="rohspeicher">
+      <h2><span class="num">1.4</span> Rohspeicher: void * und unsigned char</h2>
+      <p>Die <code>mem</code>-Funktionen (<code>memset</code>, <code>bzero</code>, <code>memcpy</code>, <code>memmove</code>, <code>memchr</code>, <code>memcmp</code>) arbeiten nicht mit Strings, sondern mit beliebigem Speicher: einem <code>int</code>-Array, einem <code>struct</code>, einem Bild. Sie achten <b>nicht</b> auf <code>'\0'</code>, sondern nur auf die Anzahl Bytes <code>n</code>.</p>
+      <h3><code>void *</code>: ein Zeiger ohne Typ</h3>
+      <p>Damit eine Funktion jede Art von Speicher annehmen kann, ist der Parameter ein <code>void *</code>. Das ist eine reine Adresse ohne Information, was dort liegt. Darum darfst du einen <code>void *</code> nicht dereferenzieren und keine Arithmetik damit machen. Du musst ihn zuerst einem Zeiger mit Typ zuweisen. Für Byte-Arbeit nimmt man <code>unsigned char *</code>, denn ein <code>unsigned char</code> ist genau ein Byte mit Werten von 0 bis 255.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_memset.c" data-lines="15-29">
+<pre><code>void	*ft_memset(void *str, int value, size_t size_of_bytes)
+{
+	unsigned char	*ptr;
+	size_t			i;
+
+	i = 0;
+	ptr = str;
+	while (size_of_bytes &gt; 0)
+	{
+		ptr[i] = (unsigned char)value;
+		i++;
+		size_of_bytes--;
+	}
+	return (str);
+}</code></pre>
+        <figcaption><b>ft_memset:</b> <code>ptr = str</code> wandelt den <code>void *</code> in einen <code>unsigned char *</code> um (in C geht das ohne Cast). Danach wird Byte für Byte geschrieben. Zurückgegeben wird die ursprüngliche Adresse.</figcaption>
+      </figure>
+      <aside class="note falle"><b>Falle</b>
+        <p><code>memset</code> setzt <b>Bytes</b>, nicht Elemente. <code>ft_memset(arr, 1, 4 * sizeof(int))</code> füllt ein <code>int</code>-Array nicht mit Einsen, sondern jedes <code>int</code> mit den Bytes <code>01 01 01 01</code> = 16843009. Sicher funktioniert es nur mit 0 (darum gibt es <code>bzero</code>) oder bei <code>char</code>-Arrays.</p>
+      </aside>
+      <h3>Warum <code>unsigned</code> beim Vergleichen zählt</h3>
+      <p>Ob ein einfaches <code>char</code> ein Vorzeichen hat, hängt vom System ab. Auf den meisten PCs ist es <code>signed</code>, dann gilt das Byte <code>0x80</code> als <code>-128</code>. <code>memcmp</code> soll Bytes aber als Zahlen von 0 bis 255 vergleichen. Deshalb arbeiten <code>ft_memcmp</code> und auch <code>ft_strncmp</code> mit <code>unsigned char</code>:</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_memcmp.c" data-lines="15-34">
+<pre><code>int	ft_memcmp(const void *s1, const void *s2, size_t n)
+{
+	const unsigned char	*ptrs1;
+	const unsigned char	*ptrs2;
+	size_t				counter;
+
+	ptrs1 = s1;
+	ptrs2 = s2;
+	counter = 0;
+	while (n &gt; 0)
+	{
+		if (ptrs1[counter] != ptrs2[counter])
+		{
+			return (ptrs1[counter] - ptrs2[counter]);
+		}
+		counter++;
+		n--;
+	}
+	return (0);
+}</code></pre>
+        <figcaption><b>ft_memcmp:</b> gibt beim ersten Unterschied die Differenz der beiden Bytes zurück. Nur das Vorzeichen zählt: negativ = <code>s1</code> kleiner, 0 = gleich, positiv = <code>s1</code> größer. Mit <code>"\x80"</code> gegen <code>"\x01"</code> kommt korrekt <code>127</code> heraus; mit <code>signed char</code> wäre es <code>-129</code>.</figcaption>
+      </figure>
+      <h3>memchr gibt eine Adresse zurück</h3>
+      <p>Wie <code>strchr</code> liefert <code>ft_memchr</code> einen Zeiger auf das gefundene Byte: <code>return ((void *)&amp;ptr[counter]);</code>. Der Cast entfernt das <code>const</code>, weil der Prototyp <code>void *</code> verlangt.</p>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>void *</code> = Adresse ohne Typ. Zum Arbeiten immer erst in <code>unsigned char *</code> umwandeln. <code>mem</code>-Funktionen zählen Bytes, <code>str</code>-Funktionen suchen <code>'\0'</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 1.5 -->
+    <section class="topic" id="memmove">
+      <h2><span class="num">1.5</span> memcpy oder memmove: wenn sich Speicher überlappt</h2>
+      <p>Beide kopieren <code>n</code> Bytes von <code>src</code> nach <code>dest</code>. Der Unterschied: <code>memmove</code> funktioniert auch dann richtig, wenn sich Quelle und Ziel <b>überlappen</b>, z. B. wenn du innerhalb desselben Strings ein Stück nach rechts schiebst. Bei <code>memcpy</code> ist Überlappung laut man page nicht erlaubt (das Ergebnis ist undefiniert).</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_memcpy.c" data-lines="15-32">
+<pre><code>void	*ft_memcpy(void *dest, const void *src, size_t n)
+{
+	unsigned char		*ptrdest;
+	const unsigned char	*ptrsrc;
+	size_t				index;
+
+	if (!dest &amp;&amp; !src)
+		return (dest);
+	ptrdest = dest;
+	ptrsrc = src;
+	index = 0;
+	while (index &lt; n)
+	{
+		ptrdest[index] = ptrsrc[index];
+		index++;
+	}
+	return (dest);
+}</code></pre>
+        <figcaption><b>ft_memcpy:</b> kopiert stur von vorne nach hinten. Die Abfrage <code>!dest &amp;&amp; !src</code> sorgt dafür, dass <code>ft_memcpy(NULL, NULL, 5)</code> nicht abstürzt – das prüfen viele Tester.</figcaption>
+      </figure>
+      <h3>Was bei Überlappung schiefgeht</h3>
+      <p>Nimm <code>"abcdef"</code> und kopiere 4 Bytes von <code>buf</code> nach <code>buf + 2</code>. Vorwärts kopiert wird zuerst <code>a</code> über <code>c</code> geschrieben – und zwei Schritte später wird genau dieses schon überschriebene Byte wieder gelesen:</p>
+      <figure class="code" data-lang="c">
+<pre><code>char	buf[20];
+
+strcpy(buf, "abcdef");
+ft_memmove(buf + 2, buf, 4);
+printf("memmove: %s\n", buf);
+strcpy(buf, "abcdef");
+ft_memcpy(buf + 2, buf, 4);
+printf("memcpy:  %s\n", buf);</code></pre>
+      </figure>
+      <div class="out">memmove: ababcd
+memcpy:  ababab</div>
+      <h3>Die Lösung: die Richtung wählen</h3>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_memmove.c" data-lines="15-41">
+<pre><code>void	*ft_memmove(void *dest, const void *src, size_t n)
+{
+	unsigned char		*new_dest;
+	const unsigned char	*new_src;
+
+	new_dest = dest;
+	new_src = src;
+	if (!dest &amp;&amp; !src)
+		return (dest);
+	if (dest &gt; src)
+	{
+		while (n &gt; 0)
+		{
+			n--;
+			new_dest[n] = new_src[n];
+		}
+	}
+	else
+	{
+		while (n &gt; 0)
+		{
+			*new_dest++ = *new_src++;
+			n--;
+		}
+	}
+	return (dest);
+}</code></pre>
+        <figcaption><b>ft_memmove:</b> Liegt das Ziel <b>hinter</b> der Quelle (<code>dest &gt; src</code>), wird von hinten nach vorne kopiert. So wird jedes Byte gelesen, bevor es überschrieben werden kann. Sonst ist vorwärts sicher.</figcaption>
+      </figure>
+      <p>Im Rückwärts-Zweig steht <code>n--</code> <b>vor</b> dem Kopieren: Beim ersten Durchlauf wird so Index <code>n - 1</code> (das letzte Byte) kopiert, beim letzten Index 0. Im Vorwärts-Zweig wird mit <code>*new_dest++</code> gearbeitet: erst schreiben, dann den Zeiger ein Byte weiterschieben.</p>
+      <aside class="note merke"><b>Merke</b>
+        <p>Überlappung möglich? → <code>memmove</code>. Ziel hinter Quelle → rückwärts kopieren, sonst vorwärts.</p>
+      </aside>
+    </section>
+
+    <!-- 1.6 -->
+    <section class="topic" id="zahlen">
+      <h2><span class="num">1.6</span> Zahlen und Text: atoi, itoa, putnbr</h2>
+      <p>Für den Computer ist <code>'7'</code> nicht die Zahl 7, sondern das Zeichen mit dem ASCII-Code 55. Die Ziffern <code>'0'</code> bis <code>'9'</code> liegen in der ASCII-Tabelle aber direkt hintereinander. Deshalb gilt immer: <code>'7' - '0' == 7</code> und <code>7 + '0' == '7'</code>. Auf diesem Trick beruhen alle drei Funktionen.</p>
+      <h3>ctype-Funktionen: Zeichen einordnen</h3>
+      <p><code>ft_isalpha</code>, <code>ft_isdigit</code>, <code>ft_isalnum</code>, <code>ft_isascii</code> und <code>ft_isprint</code> prüfen nur Bereiche der ASCII-Tabelle (z. B. druckbar = 32 bis 126). <code>ft_toupper</code> und <code>ft_tolower</code> nutzen, dass Groß- und Kleinbuchstaben genau 32 auseinanderliegen: <code>'a' - 32 == 'A'</code>.</p>
+      <h3>atoi: Text → Zahl</h3>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_atoi.c" data-lines="15-38">
+<pre><code>int	ft_atoi(const char *str)
+{
+	int		counter;
+	long	res;
+	int		minus;
+
+	minus = 1;
+	res = 0;
+	counter = 0;
+	while (str[counter] == ' ' || (str[counter] &gt;= 9 &amp;&amp; str[counter] &lt;= 13))
+		counter++;
+	if (str[counter] == '-' || str[counter] == '+')
+	{
+		if (str[counter] == '-')
+			minus = -1;
+		counter++;
+	}
+	while (str[counter] &gt;= '0' &amp;&amp; str[counter] &lt;= '9')
+	{
+		res = res * 10 + (str[counter] - '0');
+		counter++;
+	}
+	return ((int)(res * minus));
+}</code></pre>
+        <figcaption><b>ft_atoi</b> in drei Phasen: Leerraum überspringen (Leerzeichen und die Steuerzeichen 9–13: <code>\t \n \v \f \r</code>), <b>ein</b> optionales Vorzeichen lesen, dann Ziffer für Ziffer: bisheriges Ergebnis mal 10 plus neue Ziffer.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c">
+<pre><code>printf("%d\n", ft_atoi("  \t-2147483648"));
+printf("%d\n", ft_atoi("+42abc"));
+printf("%d\n", ft_atoi("--42"));</code></pre>
+      </figure>
+      <div class="out">-2147483648
+42
+0</div>
+      <p>Nach dem ersten Zeichen, das keine Ziffer ist, hört <code>atoi</code> einfach auf. Bei <code>"--42"</code> ist schon das zweite Zeichen keine Ziffer, also 0. Das entspricht dem Original.</p>
+      <h3>Das Problem mit INT_MIN</h3>
+      <p>Ein <code>int</code> (32 Bit) reicht von <code>-2147483648</code> bis <code>2147483647</code>. Die negative Seite ist um eins größer. Wer erst den Betrag als <code>int</code> sammelt und am Ende mit <code>-1</code> multipliziert, scheitert bei <code>INT_MIN</code>: <code>2147483648</code> passt nicht in einen <code>int</code>. Mein <code>ft_atoi</code> sammelt deshalb in einem <code>long</code> (64 Bit) und wandelt erst ganz am Ende um.</p>
+      <h3>itoa: Zahl → Text</h3>
+      <p>Hier muss zuerst Speicher her. Dafür braucht man die Anzahl Zeichen: Ziffern, plus 1 für das Minus, plus 1 für <code>'\0'</code>. Danach werden die Ziffern <b>von hinten</b> eingetragen, denn <code>% 10</code> liefert immer die letzte Ziffer.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_itoa.c" data-lines="15-57">
+<pre><code>static int	laength(int n)
+{
+	int	laength;
+
+	laength = 0;
+	if (n &lt;= 0)
+	{
+		laength++;
+	}
+	while (n != 0)
+	{
+		n = n / 10;
+		laength++;
+	}
+	return (laength);
+}
+
+char	*ft_itoa(int n)
+{
+	char	*new_arr;
+	int		index;
+	long	temp;
+
+	temp = n;
+	index = laength(n);
+	new_arr = malloc(sizeof(char) * (index + 1));
+	if (!new_arr)
+		return (NULL);
+	new_arr[index--] = '\0';
+	if (n == 0)
+		new_arr[0] = '0';
+	if (n &lt; 0)
+	{
+		new_arr[0] = '-';
+		temp = -temp;
+	}
+	while (temp &gt; 0)
+	{
+		new_arr[index--] = temp % 10 + '0';
+		temp = temp / 10;
+	}
+	return (new_arr);
+}</code></pre>
+        <figcaption><b>ft_itoa:</b> <code>laength</code> zählt für <code>n &lt;= 0</code> ein Extra-Zeichen (Minus oder die eine <code>'0'</code>). Die Ziffern werden in <code>temp</code> als <code>long</code> berechnet, damit <code>-INT_MIN</code> nicht überläuft. <code>laength</code> selbst arbeitet mit <code>n / 10</code> und braucht nie den Betrag, deshalb klappt es dort auch mit <code>int</code>.</figcaption>
+      </figure>
+      <p>Ablauf für <code>-42</code>: <code>laength</code> = 3, also 4 Bytes. <code>[3] = '\0'</code>, <code>[0] = '-'</code>, <code>temp = 42</code>. Dann <code>[2] = '2'</code>, <code>[1] = '4'</code>. Ergebnis <code>"-42"</code>.</p>
+      <h3>putnbr: direkt ausgeben</h3>
+      <p><code>ft_putnbr_fd</code> braucht keinen Speicher. Es sucht die größte Zehnerpotenz <code>div</code>, die in die Zahl passt, und gibt dann von links nach rechts jede Ziffer mit <code>write</code> aus. Auch hier ist <code>temp</code> ein <code>long</code> wegen <code>INT_MIN</code>.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_putnbr_fd.c" data-lines="22-38">
+<pre><code>	temp = n;
+	div = 1;
+	if (temp &lt; 0)
+	{
+		write(fd, "-", 1);
+		temp = temp * -1;
+	}
+	while (temp / div &gt; 9)
+		div *= 10;
+	while (div &gt; 0)
+	{
+		print_int = temp / div;
+		print_tochar = print_int + '0';
+		write(fd, &amp;print_tochar, 1);
+		temp = temp % div;
+		div /= 10;
+	}</code></pre>
+        <figcaption><b>ft_putnbr_fd</b> mit 4205: <code>div</code> wird 1000. Dann 4205/1000 = 4 → <code>'4'</code>, Rest 205, <code>div</code> 100 → <code>'2'</code>, Rest 5, <code>div</code> 10 → <code>'0'</code>, <code>div</code> 1 → <code>'5'</code>.</figcaption>
+      </figure>
+      <h3>File Descriptors</h3>
+      <p>Alle <code>_fd</code>-Funktionen schreiben mit <code>write(fd, puffer, anzahl)</code>. Ein <b>File Descriptor</b> ist eine kleine Zahl, unter der das Betriebssystem eine offene Datei oder einen Kanal kennt: <code>0</code> = Standardeingabe, <code>1</code> = Standardausgabe, <code>2</code> = Fehlerausgabe. Eine mit <code>open()</code> geöffnete Datei bekommt die nächste freie Nummer, meist <code>3</code>.</p>
+      <aside class="note falle"><b>Falle</b>
+        <p><code>printf</code> sammelt Text erst in einem Puffer, <code>write</code> schreibt sofort. Mischst du beides beim Testen, kann die Reihenfolge der Ausgabe durcheinandergeraten. Beim Testen meiner libft stand die Ausgabe von <code>ft_putnbr_fd</code> ganz oben, obwohl der Aufruf erst am Ende kam – weil die Ausgabe in eine Pipe ging und <code>printf</code> erst beim Programmende geleert wurde.</p>
+      </aside>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Der <code>long</code> in <code>ft_atoi</code> löst INT_MIN sauber. Grenzenlos ist er aber nicht: Bei einem sehr langen Ziffern-String (mehr als 19 Stellen) läuft auch der <code>long</code> über, und Überlauf bei vorzeichenbehafteten Zahlen ist in C <i>undefiniertes Verhalten</i>. Das Original-<code>atoi</code> ist in diesem Fall ebenfalls undefiniert, für libft ist das also in Ordnung. In <a href="push_swap.html">push_swap</a> musst du zu große Zahlen aber als Fehler erkennen – dort lohnt es sich, in der Schleife zu prüfen, ob <code>res</code> schon über <code>INT_MAX</code> liegt.</p>
+      </aside>
+      <aside class="note bruecke"><b>Das brauchst du wieder in ft_printf</b>
+        <p>In <a href="ft_printf.html">ft_printf</a> gibst du Zahlen in Basis 10 und 16 aus (<code>%d</code>, <code>%u</code>, <code>%x</code>, <code>%p</code>). Das Prinzip ist dasselbe wie in <code>ft_putnbr_fd</code>, nur mit <code>% 16</code> und der Zeichenkette <code>"0123456789abcdef"</code> statt <code>+ '0'</code>.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Ziffer → Zeichen: <code>+ '0'</code>. Zeichen → Ziffer: <code>- '0'</code>. Letzte Ziffer: <code>% 10</code>, Ziffer abschneiden: <code>/ 10</code>. Bei Betrag von <code>int</code> immer an <code>INT_MIN</code> denken → <code>long</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 1.7 -->
+    <section class="topic" id="speicher">
+      <h2><span class="num">1.7</span> Stack und Heap: malloc, free, calloc</h2>
+      <p>Ein laufendes Programm hat zwei wichtige Speicherbereiche für Daten:</p>
+      <div class="tscroll"><table>
+        <thead><tr><th></th><th>Stack</th><th>Heap</th></tr></thead>
+        <tbody>
+          <tr><td>Was liegt dort?</td><td>Lokale Variablen und Parameter</td><td>Alles, was du mit <code>malloc</code> anforderst</td></tr>
+          <tr><td>Wer räumt auf?</td><td>Automatisch, wenn die Funktion endet</td><td>Du selbst mit <code>free</code></td></tr>
+          <tr><td>Größe</td><td>Muss beim Schreiben feststehen, eher klein</td><td>Erst zur Laufzeit bekannt, groß</td></tr>
+          <tr><td>Lebensdauer</td><td>Bis zum Ende der Funktion</td><td>Bis zum <code>free</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Alle Teil-2-Funktionen, die einen <b>neuen</b> String liefern (<code>ft_substr</code>, <code>ft_strjoin</code>, <code>ft_strtrim</code>, <code>ft_itoa</code>, <code>ft_split</code>, <code>ft_strmapi</code>), brauchen den Heap. Ein lokales Array würde beim <code>return</code> verschwinden:</p>
+      <figure class="code" data-lang="c">
+<pre><code>char	*kaputt(void)
+{
+	char	buf[6] = "berke";
+
+	return (buf);	/* buf liegt auf dem Stack und ist nach dem return ungültig */
+}</code></pre>
+      </figure>
+      <h3>malloc und free</h3>
+      <p><code>malloc(n)</code> reserviert <code>n</code> Bytes auf dem Heap und gibt die Startadresse zurück – oder <code>NULL</code>, wenn kein Speicher mehr da ist. Der Inhalt ist <b>nicht</b> initialisiert, es steht irgendetwas darin. <code>free(p)</code> gibt den Bereich zurück. Wer <code>malloc</code> aufruft, ohne später <code>free</code> aufzurufen, erzeugt ein <b>Memory Leak</b>.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_substr.c" data-lines="15-39">
+<pre><code>char	*ft_substr(char const *s, unsigned int start, size_t len)
+{
+	char	*new;
+	size_t	i;
+	size_t	slen;
+
+	if (!s)
+		return (NULL);
+	slen = ft_strlen(s);
+	if (start &gt;= slen)
+		len = 0;
+	else if (len &gt; slen - start)
+		len = slen - start;
+	new = malloc(len + 1);
+	if (!new)
+		return (NULL);
+	i = 0;
+	while (i &lt; len)
+	{
+		new[i] = s[start + i];
+		i++;
+	}
+	new[i] = '\0';
+	return (new);
+}</code></pre>
+        <figcaption><b>ft_substr</b> zeigt das typische Muster: erst genau ausrechnen, wie viel Speicher nötig ist, dann <code>malloc(len + 1)</code>, dann sofort auf <code>NULL</code> prüfen, dann füllen und <code>'\0'</code> setzen.</figcaption>
+      </figure>
+      <p>Schön an <code>ft_substr</code>: <code>len</code> wird vor dem <code>malloc</code> gekürzt. Liegt <code>start</code> hinter dem Ende, gibt es einen leeren String (<code>""</code>), nicht <code>NULL</code>. Und <code>ft_substr("berke", 0, 1000)</code> reserviert nur 6 Bytes statt 1001.</p>
+      <h3>calloc und der Überlauf-Check</h3>
+      <p><code>calloc(count, size)</code> reserviert Platz für <code>count</code> Elemente zu je <code>size</code> Bytes und füllt alles mit 0. Die Gefahr: <code>count * size</code> kann größer werden, als ein <code>size_t</code> fassen kann. Dann „läuft die Zahl über“ und fängt wieder bei 0 an. Heraus käme ein winziger Speicherblock, in den der Aufrufer dann riesige Datenmengen schreibt.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_calloc.c" data-lines="17-32">
+<pre><code>void	*ft_calloc(size_t count, size_t size)
+{
+	size_t	howmanybytes;
+	void	*ptr;
+
+	if (count == 0 || size == 0)
+		return (malloc(1));
+	if (count &gt; __SIZE_MAX__ / size)
+		return (NULL);
+	howmanybytes = count * size;
+	ptr = malloc(howmanybytes);
+	if (ptr == NULL)
+		return (NULL);
+	ft_memset(ptr, 0, howmanybytes);
+	return (ptr);
+}</code></pre>
+        <figcaption><b>ft_calloc:</b> Statt zu multiplizieren und zu hoffen, wird vorher dividiert: Ist <code>count &gt; MAX / size</code>, dann wäre <code>count * size &gt; MAX</code>. Die Division kann nicht überlaufen. Die Abfrage auf 0 davor verhindert eine Division durch null.</figcaption>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <ul>
+          <li>Der Überlauf-Check funktioniert: <code>ft_calloc(SIZE_MAX / 2, 4)</code> gibt bei meinem Test <code>NULL</code> zurück.</li>
+          <li><code>__SIZE_MAX__</code> ist ein Makro, das gcc und clang von sich aus mitbringen. Der Standard-Name ist <code>SIZE_MAX</code> aus <code>&lt;stdint.h&gt;</code> – der funktioniert mit jedem Compiler.</li>
+          <li>Die Zeile <code>void *ft_memset(void *b, int c, size_t len);</code> oben in <code>ft_calloc.c</code> ist doppelt: Der Prototyp steht schon in <code>libft.h</code>, das die Datei einbindet.</li>
+        </ul>
+      </aside>
+      <aside class="note falle"><b>Falle</b>
+        <p>Nach <code>free(p)</code> steht in <code>p</code> immer noch dieselbe Adresse, sie gehört dir nur nicht mehr. Lesen oder Schreiben über <code>p</code> ist dann ein <b>Use after free</b>, ein zweites <code>free(p)</code> ein <b>Double free</b>. Beides kann abstürzen oder still Daten zerstören. <code>free(NULL)</code> dagegen ist erlaubt und macht nichts.</p>
+      </aside>
+      <aside class="note bruecke"><b>Das brauchst du wieder in get_next_line</b>
+        <p>In <a href="get_next_line.html">get_next_line</a> wächst eine Zeile Stück für Stück mit einer Art <code>strjoin</code>. Jedes Mal entsteht ein neuer Heap-Block, und der alte muss sofort freigegeben werden. Das <code>malloc</code>-prüfen-füllen-Muster aus <code>ft_substr</code> und die Frage „wer gibt das wieder frei?“ sind dort der Kern des Projekts.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Nach jedem <code>malloc</code>: auf <code>NULL</code> prüfen. Zu jedem <code>malloc</code> gehört genau ein <code>free</code>. Bei Strings <code>+ 1</code> für <code>'\0'</code> nicht vergessen.</p>
+      </aside>
+    </section>
+
+    <!-- 1.8 -->
+    <section class="topic" id="split">
+      <h2><span class="num">1.8</span> ft_split: ein Array aus Strings</h2>
+      <p><code>ft_split("  hallo  welt 42  ", ' ')</code> soll die Wörter zwischen den Trennzeichen liefern. Rückgabe ist ein <code>char **</code>: ein Zeiger auf ein Array von Zeigern, von denen jeder auf einen eigenen String zeigt. Das Ende des Arrays markiert ein <code>NULL</code>-Zeiger – genau wie <code>'\0'</code> das Ende eines Strings markiert.</p>
+      <figure class="code" data-lang="c">
+<pre><code>split ──► [ 0 ] ──► "hallo\0"
+          [ 1 ] ──► "welt\0"
+          [ 2 ] ──► "42\0"
+          [ 3 ] = NULL</code></pre>
+      </figure>
+      <p>Das sind <b>vier</b> getrennte <code>malloc</code>-Blöcke für die Wörter (hier drei) plus einer für das Zeiger-Array. Mein <code>ft_split</code> geht in zwei Durchgängen vor: erst Wörter zählen, um das Zeiger-Array passend zu reservieren, dann jedes Wort einzeln kopieren.</p>
+      <h3>Schritt 1: Wörter zählen</h3>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_split.c" data-lines="15-32">
+<pre><code>static size_t	ft_count_words(char const *s, char c)
+{
+	size_t	i;
+	size_t	count;
+
+	i = 0;
+	count = 0;
+	while (s[i])
+	{
+		while (s[i] == c)
+			i++;
+		if (s[i])
+			count++;
+		while (s[i] &amp;&amp; s[i] != c)
+			i++;
+	}
+	return (count);
+}</code></pre>
+        <figcaption>Trennzeichen überspringen, und wenn danach noch etwas kommt, ist ein Wort gefunden. Dann bis zum Wortende laufen. So zählen doppelte Trennzeichen oder solche am Anfang und Ende nicht als leere Wörter.</figcaption>
+      </figure>
+      <h3>Schritt 2: das Hauptgerüst</h3>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_split.c" data-lines="83-107">
+<pre><code>char	**ft_split(char const *s, char c)
+{
+	char	**split;
+	size_t	i;
+	size_t	word;
+	int		status;
+
+	if (!s)
+		return (NULL);
+	split = malloc(sizeof(char *) * (ft_count_words(s, c) + 1));
+	if (!split)
+		return (NULL);
+	i = 0;
+	word = 0;
+	while (s[i])
+	{
+		status = ft_add_word(&amp;split[word], s, c, &amp;i);
+		if (status == -1)
+			return (ft_free_split(split, word));
+		if (status == 1)
+			word++;
+	}
+	split[word] = NULL;
+	return (split);
+}</code></pre>
+        <figcaption><code>sizeof(char *) * (Wörter + 1)</code>: Platz für einen Zeiger pro Wort plus den <code>NULL</code> am Ende. <code>&amp;split[word]</code> übergibt die Adresse des nächsten freien Platzes, <code>&amp;i</code> die Leseposition, damit <code>ft_add_word</code> beide verändern kann.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_split.c" data-lines="63-81">
+<pre><code>static int	ft_add_word(char **split, char const *s, char c, size_t *pos)
+{
+	size_t	start;
+	size_t	i;
+
+	i = *pos;
+	while (s[i] == c)
+		i++;
+	start = i;
+	while (s[i] &amp;&amp; s[i] != c)
+		i++;
+	*pos = i;
+	if (i == start)
+		return (0);
+	split[0] = ft_make_word(s, start, i - start);
+	if (!split[0])
+		return (-1);
+	return (1);
+}</code></pre>
+        <figcaption><b>ft_add_word</b> meldet über den Rückgabewert drei Zustände: <code>1</code> = Wort angelegt, <code>0</code> = nur noch Trennzeichen bis zum Ende, <code>-1</code> = <code>malloc</code> fehlgeschlagen. Ein Zeiger als Parameter (<code>size_t *pos</code>) ist der Weg, in C einen zweiten Wert „zurückzugeben“.</figcaption>
+      </figure>
+      <h3>Schritt 3: Aufräumen, wenn etwas schiefgeht</h3>
+      <p>Schlägt das <code>malloc</code> für das fünfte Wort fehl, liegen schon vier Wörter und das Zeiger-Array auf dem Heap. Gibst du einfach <code>NULL</code> zurück, sind sie für immer verloren: Der Aufrufer kennt ihre Adressen nicht. Deshalb muss <code>ft_split</code> vorher selbst alles freigeben, und zwar zuerst die Wörter, dann das Array.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_split.c" data-lines="52-61">
+<pre><code>static char	**ft_free_split(char **split, size_t words)
+{
+	while (words &gt; 0)
+	{
+		words--;
+		free(split[words]);
+	}
+	free(split);
+	return (NULL);
+}</code></pre>
+        <figcaption>Gibt die ersten <code>words</code> Wörter frei, dann das Array selbst. Weil die Funktion <code>NULL</code> zurückgibt, reicht in <code>ft_split</code> ein einziges <code>return (ft_free_split(split, word));</code>.</figcaption>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Das ist eine saubere Aufteilung: vier kleine <code>static</code>-Funktionen, jede unter 25 Zeilen, mit klaren Aufgaben. Ich habe die Fehlerpfade getestet, indem ich <code>malloc</code> beim 1., 2., 3. und 4. Aufruf absichtlich <code>NULL</code> zurückgeben ließ: <code>ft_split</code> gibt jedes Mal <code>NULL</code> zurück, und <code>valgrind</code> meldet kein einziges Leak. Auch Randfälle stimmen: <code>ft_split("", ' ')</code> liefert ein Array, das nur <code>NULL</code> enthält, und <code>ft_split("abc", '\0')</code> liefert <code>["abc", NULL]</code>.</p>
+      </aside>
+      <aside class="note falle"><b>Falle</b>
+        <p>Wer das Ergebnis von <code>ft_split</code> benutzt, muss es auch freigeben – jedes Wort einzeln und danach das Array. Nur <code>free(split)</code> leakt alle Wörter.</p>
+      </aside>
+      <figure class="code" data-lang="c">
+<pre><code>i = 0;
+while (split[i])
+	free(split[i++]);
+free(split);</code></pre>
+      </figure>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>char **</code> = Array von Strings, endet mit <code>NULL</code>. Erst das Array reservieren (Anzahl + 1), dann jedes Wort. Scheitert ein <code>malloc</code> mittendrin: alles bisher Reservierte rückwärts freigeben.</p>
+      </aside>
+    </section>
+
+    <!-- 1.9 -->
+    <section class="topic" id="funktionszeiger">
+      <h2><span class="num">1.9</span> Funktionszeiger</h2>
+      <p>Auch Funktionen liegen im Speicher und haben eine Adresse. Ein <b>Funktionszeiger</b> speichert diese Adresse. So kannst du einer Funktion eine <i>andere Funktion</i> übergeben, die sie dann aufruft. Das Muster heißt <b>Callback</b>: <code>ft_strmapi</code> weiß nicht, <i>was</i> mit jedem Zeichen passieren soll – das entscheidet der Aufrufer.</p>
+      <h3>Die Syntax lesen</h3>
+      <figure class="code" data-lang="c" data-mine data-file="libft/libft.h" data-lines="54-55">
+<pre><code>char	*ft_strmapi(char const *s, char (*f)(unsigned int, char));
+void	ft_striteri(char *s, void (*f)(unsigned int, char *));</code></pre>
+      </figure>
+      <p><code>char (*f)(unsigned int, char)</code> liest du von innen nach außen: <code>f</code> ist ein <b>Zeiger</b> (<code>*f</code>) auf eine <b>Funktion</b>, die ein <code>unsigned int</code> und ein <code>char</code> bekommt und ein <code>char</code> zurückgibt. Die Klammern um <code>*f</code> sind wichtig. Ohne sie wäre <code>char *f(...)</code> eine Funktion, die einen <code>char *</code> zurückgibt.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_strmapi.c" data-lines="15-31">
+<pre><code>char	*ft_strmapi(char const *s, char (*f)(unsigned int, char))
+{
+	char			*new_arr;
+	unsigned int	counter;
+
+	counter = 0;
+	new_arr = malloc(ft_strlen(s) + 1);
+	if (!new_arr)
+		return (0);
+	while (s[counter] != '\0')
+	{
+		new_arr[counter] = f(counter, s[counter]);
+		counter++;
+	}
+	new_arr[counter] = '\0';
+	return (new_arr);
+}</code></pre>
+        <figcaption><b>ft_strmapi</b> baut einen <b>neuen</b> String: Für jedes Zeichen wird <code>f(index, zeichen)</code> aufgerufen und das Ergebnis gespeichert. Aufruf wie eine normale Funktion: <code>f(counter, s[counter])</code>.</figcaption>
+      </figure>
+      <h3>strmapi gegen striteri</h3>
+      <p><code>ft_striteri</code> erzeugt keinen neuen String, sondern übergibt <code>f</code> die <b>Adresse</b> jedes Zeichens (<code>&amp;s[counter]</code>). So kann <code>f</code> das Zeichen direkt im Original ändern. Ein Beispiel für einen passenden Callback:</p>
+      <figure class="code" data-lang="c">
+<pre><code>static void	gross(unsigned int i, char *c)
+{
+	if (i % 2 == 0)
+		*c = ft_toupper(*c);
+}
+
+char	name[] = "berke";
+ft_striteri(name, gross);	/* Funktionsname ohne () = ihre Adresse */
+printf("%s\n", name);</code></pre>
+      </figure>
+      <div class="out">BeRkE</div>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>In <code>ft_striteri</code> steht nach der Schleife <code>s[counter] = '\0';</code>. Das schadet nicht, ist aber überflüssig: An dieser Stelle steht schon das <code>'\0'</code>, sonst wäre die Schleife nicht stehen geblieben. Die Zeile kann weg.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>typ (*name)(parameter)</code> = Zeiger auf eine Funktion. Übergeben wird der Name ohne Klammern, aufgerufen wie eine normale Funktion: <code>name(argumente)</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 1.10 -->
+    <section class="topic" id="listen">
+      <h2><span class="num">1.10</span> Verkettete Listen</h2>
+      <p>Ein Array liegt am Stück im Speicher und hat eine feste Größe. Eine <b>verkettete Liste</b> (<i>linked list</i>) besteht aus einzelnen Knoten (<i>nodes</i>), die irgendwo auf dem Heap liegen. Jeder Knoten kennt nur seinen Nachfolger. Dafür kannst du jederzeit Knoten einfügen oder entfernen, ohne etwas zu verschieben.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/libft.h" data-lines="20-24">
+<pre><code>typedef struct s_list
+{
+	void			*content;
+	struct s_list	*next;
+}	t_list;</code></pre>
+        <figcaption><b>t_list:</b> <code>content</code> ist ein <code>void *</code>, kann also auf beliebige Daten zeigen. <code>next</code> zeigt auf den nächsten Knoten; beim letzten ist es <code>NULL</code>. Innerhalb des <code>struct</code> muss man <code>struct s_list</code> schreiben, weil der Kurzname <code>t_list</code> erst nach der schließenden Klammer existiert.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c">
+<pre><code>head ──► [ "null" | next ] ──► [ "eins" | next ] ──► [ "zwei" | next ] ──► NULL</code></pre>
+      </figure>
+      <p>Auf Felder eines <code>struct</code>, auf das du einen Zeiger hast, greifst du mit dem Pfeil zu: <code>node-&gt;next</code> ist die Kurzform für <code>(*node).next</code>.</p>
+      <h3>Einen Knoten anlegen</h3>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_lstnew.c" data-lines="15-25">
+<pre><code>t_list	*ft_lstnew(void *content)
+{
+	t_list	*new_list;
+
+	new_list = malloc(sizeof(t_list));
+	if (!new_list)
+		return (NULL);
+	new_list-&gt;content = content;
+	new_list-&gt;next = NULL;
+	return (new_list);
+}</code></pre>
+        <figcaption><code>sizeof(t_list)</code> ist auf einem 64-Bit-System 16 Bytes: zwei Zeiger. Der Inhalt wird <b>nicht</b> kopiert, nur seine Adresse gespeichert.</figcaption>
+      </figure>
+      <h3>Warum <code>t_list **lst</code>?</h3>
+      <p>Die Liste wird durch einen Zeiger auf ihren ersten Knoten dargestellt, den <code>head</code>. Wenn eine Funktion einen neuen Knoten <b>vorne</b> einfügt, muss sich der <code>head</code> des Aufrufers ändern. C übergibt aber alles als Kopie. Übergibst du <code>head</code>, ändert die Funktion nur ihre Kopie. Übergibst du <code>&amp;head</code> (einen Zeiger auf den Zeiger), kann die Funktion mit <code>*lst = …</code> die Variable des Aufrufers selbst umschreiben.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_lstadd_front.c" data-lines="15-19">
+<pre><code>void	ft_lstadd_front(t_list **lst, t_list *new)
+{
+	new-&gt;next = *lst;
+	*lst = new;
+}</code></pre>
+        <figcaption>Erst zeigt der neue Knoten auf den alten Anfang, dann wird der neue Knoten zum Anfang. Die Reihenfolge ist wichtig: Andersherum wäre der alte Anfang verloren.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_lstadd_back.c" data-lines="15-31">
+<pre><code>void	ft_lstadd_back(t_list **lst, t_list *new)
+{
+	t_list	*node_atm;
+
+	node_atm = *lst;
+	if (*lst == NULL)
+	{
+		*lst = new;
+		return ;
+	}
+	while (node_atm-&gt;next != NULL)
+	{
+		node_atm = node_atm-&gt;next;
+	}
+	if (node_atm-&gt;next == NULL)
+		node_atm-&gt;next = new;
+}</code></pre>
+        <figcaption><b>ft_lstadd_back:</b> Ist die Liste leer, wird der neue Knoten zum Anfang (deshalb auch hier <code>**</code>). Sonst bis zum letzten Knoten laufen und dort anhängen.</figcaption>
+      </figure>
+      <h3>Löschen mit <code>del</code></h3>
+      <p>Die Liste weiß nicht, was in <code>content</code> steckt – ein String auf dem Heap, ein <code>struct</code> mit eigenen Zeigern oder gar nichts Freizugebendes. Deshalb bekommt jede Löschfunktion einen Funktionszeiger <code>del</code>, der weiß, wie der Inhalt freigegeben wird. Den Knoten selbst gibt die Listenfunktion mit <code>free</code> frei.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_lstclear.c" data-lines="15-27">
+<pre><code>void	ft_lstclear(t_list **lst, void (*del)(void *))
+{
+	t_list	*safe_next;
+
+	safe_next = (*lst);
+	while (safe_next != NULL)
+	{
+		safe_next = (*lst)-&gt;next;
+		del((*lst)-&gt;content);
+		free(*lst);
+		*lst = safe_next;
+	}
+}</code></pre>
+        <figcaption><b>ft_lstclear:</b> Der Name <code>safe_next</code> sagt, worum es geht: Den Nachfolger <b>vor</b> dem <code>free</code> merken. Nach <code>free(*lst)</code> darf man <code>(*lst)-&gt;next</code> nicht mehr lesen. Am Ende ist <code>*lst</code> <code>NULL</code>, wie das Subject es verlangt.</figcaption>
+      </figure>
+      <h3>lstmap: eine neue Liste bauen</h3>
+      <p><code>ft_lstmap</code> wendet <code>f</code> auf jeden Inhalt an und baut aus den Ergebnissen eine <b>neue</b> Liste. Die alte bleibt unverändert. Das Schwierige ist wieder der Fehlerfall.</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/ft_lstmap.c" data-lines="15-36">
+<pre><code>t_list	*ft_lstmap(t_list *lst, void *(*f)(void *), void (*del)(void *))
+{
+	t_list	*new_list;
+	t_list	*new_node;
+	void	*new_content;
+
+	new_list = NULL;
+	while (lst != NULL)
+	{
+		new_content = f(lst-&gt;content);
+		new_node = ft_lstnew(new_content);
+		if (!new_node)
+		{
+			del(new_content);
+			ft_lstclear(&amp;new_list, del);
+			return (NULL);
+		}
+		ft_lstadd_back(&amp;new_list, new_node);
+		lst = lst-&gt;next;
+	}
+	return (new_list);
+}</code></pre>
+        <figcaption>Scheitert <code>ft_lstnew</code>, hängt <code>new_content</code> noch an keinem Knoten. <code>ft_lstclear</code> würde ihn also nicht finden. Deshalb wird er vorher einzeln mit <code>del</code> freigegeben, dann die halb fertige neue Liste.</figcaption>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <ul>
+          <li><code>del(new_content)</code> vor <code>ft_lstclear</code> ist genau der Punkt, den viele vergessen. Getestet: <code>malloc</code> für den zweiten Knoten absichtlich scheitern lassen → <code>NULL</code> zurück, <code>valgrind</code> ohne Leak.</li>
+          <li><code>ft_lstadd_back</code> läuft jedes Mal vom Anfang bis zum Ende. Bei <i>n</i> Knoten sind das insgesamt etwa <i>n²/2</i> Schritte. Für libft egal; bei großen Listen (z. B. in <a href="push_swap.html">push_swap</a>) besser einen Zeiger auf den letzten Knoten mitführen und direkt dort anhängen.</li>
+          <li>In <code>ft_lstadd_back</code> ist das letzte <code>if (node_atm-&gt;next == NULL)</code> immer wahr – genau deshalb ist die Schleife davor ja stehen geblieben. Die Bedingung kann weg.</li>
+        </ul>
+      </aside>
+      <aside class="note bruecke"><b>Das brauchst du wieder in push_swap</b>
+        <p>Die zwei Stapel in <a href="push_swap.html">push_swap</a> sind im Kern verkettete Listen. „Oberstes Element auf den anderen Stapel“ ist nichts anderes als Knoten vorne aushängen und mit <code>add_front</code> woanders einhängen.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Liste = Zeiger auf den ersten Knoten. Soll eine Funktion den Anfang ändern können, braucht sie <code>t_list **</code>. Vor <code>free(node)</code> immer erst <code>node-&gt;next</code> sichern.</p>
+      </aside>
+    </section>
+
+    <!-- 1.11 -->
+    <section class="topic" id="makefile">
+      <h2><span class="num">1.11</span> Header, Makefile und Norm</h2>
+      <h3>Der Header und Include Guards</h3>
+      <p><code>libft.h</code> enthält alle Prototypen und den <code>t_list</code>-Typ. Jede <code>.c</code>-Datei, die libft benutzt, bindet ihn mit <code>#include "libft.h"</code> ein. Damit er nicht doppelt eingelesen wird, wenn mehrere Header sich gegenseitig einbinden, steht alles zwischen einem <b>Include Guard</b>:</p>
+      <figure class="code" data-lang="c" data-mine data-file="libft/libft.h" data-lines="13-18">
+<pre><code>#ifndef LIBFT_H
+# define LIBFT_H
+
+# include &lt;stddef.h&gt;
+# include &lt;stdlib.h&gt;
+# include &lt;unistd.h&gt;</code></pre>
+        <figcaption>Beim ersten Einlesen ist <code>LIBFT_H</code> noch nicht definiert, also wird alles bis <code>#endif</code> übernommen und <code>LIBFT_H</code> definiert. Beim zweiten Mal wird alles übersprungen. Das Leerzeichen nach <code>#</code> verlangt die Norm für Einrückung innerhalb von <code>#ifndef</code>.</figcaption>
+      </figure>
+      <p><code>"libft.h"</code> mit Anführungszeichen sucht zuerst im Projektordner, <code>&lt;stdlib.h&gt;</code> mit spitzen Klammern nur in den Systemordnern.</p>
+      <h3>Vom Quellcode zur Bibliothek</h3>
+      <ol>
+        <li><b>Kompilieren:</b> <code>cc -Wall -Wextra -Werror -c ft_strlen.c</code> macht aus jeder <code>.c</code> eine <b>Objektdatei</b> <code>.o</code> mit Maschinencode, aber noch ohne <code>main</code>.</li>
+        <li><b>Archivieren:</b> <code>ar rcs libft.a *.o</code> packt alle <code>.o</code> in ein Archiv, die <b>statische Bibliothek</b>. <code>r</code> = Dateien einfügen oder ersetzen, <code>c</code> = Archiv anlegen ohne Warnung, <code>s</code> = Inhaltsverzeichnis (Symbolindex) schreiben, damit der Linker Funktionen schnell findet.</li>
+        <li><b>Benutzen:</b> <code>cc main.c libft.a</code> (oder <code>-L. -lft</code>). Der Linker kopiert nur die Funktionen aus dem Archiv ins Programm, die wirklich gebraucht werden.</li>
+      </ol>
+      <p>Die Flags: <code>-Wall</code> und <code>-Wextra</code> schalten viele Warnungen ein, <code>-Werror</code> macht aus jeder Warnung einen Fehler. Code mit unbenutzter Variable kompiliert dann gar nicht erst.</p>
+      <h3>Das Makefile</h3>
+      <figure class="code" data-lang="make" data-mine data-file="libft/Makefile" data-lines="50-69">
+<pre><code>OBJ = $(SRC:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJ)
+	ar rcs $(NAME) $(OBJ)
+
+%.o: %.c libft.h
+	$(CC) $(CFLAGS) -c $&lt; -o $@
+
+clean:
+	rm -f $(OBJ)
+
+fclean: clean
+	rm -f $(NAME)
+
+re: fclean
+	$(MAKE) all
+
+.PHONY: all clean fclean re</code></pre>
+        <figcaption>Eine Regel hat die Form <code>ziel: abhängigkeiten</code>, darunter (mit Tab eingerückt) die Befehle. <code>make</code> führt die Befehle nur aus, wenn das Ziel fehlt oder eine Abhängigkeit neuer ist.</figcaption>
+      </figure>
+      <div class="tscroll"><table>
+        <thead><tr><th>Teil</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td><code>$(SRC:.c=.o)</code></td><td>Nimmt die Liste <code>SRC</code> und ersetzt jedes <code>.c</code> durch <code>.o</code></td></tr>
+          <tr><td><code>%.o: %.c libft.h</code></td><td>Musterregel: jede <code>.o</code> entsteht aus der gleichnamigen <code>.c</code>; ändert sich der Header, wird neu kompiliert</td></tr>
+          <tr><td><code>$&lt;</code></td><td>Die erste Abhängigkeit (hier die <code>.c</code>-Datei)</td></tr>
+          <tr><td><code>$@</code></td><td>Das Ziel (hier die <code>.o</code>-Datei)</td></tr>
+          <tr><td><code>.PHONY</code></td><td>Diese Ziele sind keine Dateien. Sonst würde eine Datei namens <code>clean</code> die Regel blockieren</td></tr>
+          <tr><td><code>$(MAKE)</code></td><td>Ruft <code>make</code> erneut auf, mit denselben Einstellungen</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Kein Relink</h3>
+      <p>Das Subject verlangt, dass ein zweites <code>make</code> ohne Änderungen nichts tut. Weil <code>$(NAME)</code> von den <code>.o</code>-Dateien abhängt und diese von den <code>.c</code>-Dateien, erkennt <code>make</code> das selbst:</p>
+      <div class="out">$ make
+cc -Wall -Wextra -Werror -c ft_isalpha.c -o ft_isalpha.o
+…
+ar rcs libft.a ft_isalpha.o ft_isdigit.o …
+$ make
+make: Nothing to be done for 'all'.</div>
+      <p>Ein Relink entsteht z. B., wenn eine Regel von einem <code>.PHONY</code>-Ziel abhängt oder wenn <code>$(NAME)</code> gar nicht als Datei-Ziel existiert. Dann baut <code>make</code> jedes Mal neu.</p>
+      <h3>Die Norm in Kürze</h3>
+      <p>Die Norminette prüft den Stil. Die Regeln, die in libft am meisten zwicken:</p>
+      <ul>
+        <li>Höchstens <b>25 Zeilen</b> pro Funktion (ohne die Klammern), höchstens <b>5 Funktionen</b> pro Datei</li>
+        <li>Höchstens <b>4 Parameter</b> und <b>5 Variablen</b> pro Funktion</li>
+        <li>Variablen am Anfang der Funktion deklarieren, eine pro Zeile, ohne Zuweisung in der Deklaration</li>
+        <li>Keine <code>for</code>-Schleifen, kein <code>do … while</code>, kein <code>switch</code></li>
+        <li><code>return (wert);</code> mit Klammern, Einrückung mit Tabs, höchstens 80 Zeichen pro Zeile</li>
+        <li>Globale Variablen sind in libft verboten. Hilfsfunktionen sollen <code>static</code> sein, damit sie nur in ihrer Datei sichtbar sind – wie <code>laength</code> in <code>ft_itoa.c</code> oder die vier Helfer in <code>ft_split.c</code></li>
+      </ul>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <ul>
+          <li>Das Makefile ist ordentlich: Getestet mit <code>make</code>, zweitem <code>make</code> (→ „Nothing to be done“) und <code>touch libft.h</code> (→ alle <code>.o</code>-Dateien werden neu gebaut, weil jede vom Header abhängt, danach einmal <code>ar</code>).</li>
+          <li>Die Listenfunktionen stehen direkt in <code>SRC</code>, eine eigene <code>bonus</code>-Regel gibt es nicht. Prüfe beim Wiederverwenden in einem neuen Projekt, welche Regeln das jeweilige Subject genau verlangt.</li>
+          <li>Viele Dateien (<code>ft_strlen.c</code>, <code>ft_memmove.c</code>, <code>ft_strlcpy.c</code> …) binden nur <code>&lt;stddef.h&gt;</code> ein statt <code>"libft.h"</code>. Das funktioniert, aber dann kann der Compiler nicht prüfen, ob die Funktion genau zum Prototyp im Header passt. Mit <code>#include "libft.h"</code> in jeder Datei fällt ein Tippfehler in der Signatur sofort auf.</li>
+        </ul>
+      </aside>
+      <aside class="note bruecke"><b>Das brauchst du in jedem C-Projekt</b>
+        <p>In <a href="get_next_line.html">get_next_line</a>, <a href="ft_printf.html">ft_printf</a> und <a href="push_swap.html">push_swap</a> schreibst du wieder Makefiles nach demselben Muster. Sobald libft erlaubt ist, kopierst du sie ins Projekt und baust sie aus dem Haupt-Makefile mit <code>$(MAKE) -C libft</code> mit.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>.c</code> → <code>cc -c</code> → <code>.o</code> → <code>ar rcs</code> → <code>libft.a</code>. Pflichtregeln: <code>$(NAME)</code>, <code>all</code>, <code>clean</code>, <code>fclean</code>, <code>re</code>. Zweites <code>make</code> darf nichts tun.</p>
+      </aside>
+    </section>
+
+    <section class="fehler" id="fallen">
+      <span class="kicker">Häufige Fehler und Fallen</span>
+      <h2>Darauf achten</h2>
+      <ol>
+        <li><b>'\0' vergessen</b>Ein String ohne Terminator ist kein String. <code>malloc(strlen(s))</code> statt <code>malloc(strlen(s) + 1)</code> und das fehlende <code>'\0'</code> am Ende führen zu Lesen in fremdem Speicher.</li>
+        <li><b>malloc nicht prüfen</b>Jede Rückgabe von <code>malloc</code> kann <code>NULL</code> sein. Manche Tester lassen <code>malloc</code> gezielt scheitern und schauen, ob dein Code dann abstürzt.</li>
+        <li><b>Leaks im Fehlerfall</b>Bei <code>ft_split</code> und <code>ft_lstmap</code> muss beim Abbruch alles bereits Reservierte freigegeben werden – auch der Inhalt, der noch an keinem Knoten hängt.</li>
+        <li><b>INT_MIN</b><code>-2147483648</code> lässt sich nicht als positiver <code>int</code> darstellen. In <code>ft_itoa</code> und <code>ft_putnbr_fd</code> mit <code>long</code> rechnen oder den Fall extra behandeln.</li>
+        <li><b>size_t rückwärts zählen</b><code>while (i &gt;= 0)</code> mit einem <code>size_t</code> endet nie, und <code>size - 1</code> bei <code>size == 0</code> wird riesig. Vor dem Subtrahieren prüfen.</li>
+        <li><b>signed char vergleichen</b>In <code>memcmp</code>, <code>strncmp</code>, <code>strchr</code> und <code>memchr</code> immer als <code>unsigned char</code> vergleichen, sonst sind Bytes über 127 negativ.</li>
+        <li><b>memcpy bei Überlappung</b>Überlappende Bereiche nur mit <code>memmove</code>, und dort die Kopierrichtung nach <code>dest &gt; src</code> wählen.</li>
+        <li><b>strlcat-Rückgabe falsch</b>Wenn <code>size</code> kleiner oder gleich der Länge von <code>dst</code> ist, ist die Rückgabe <code>size + strlen(src)</code>, nicht <code>strlen(dst) + strlen(src)</code>.</li>
+        <li><b>next nach free lesen</b>In <code>ft_lstclear</code> erst <code>next</code> sichern, dann <code>del</code> und <code>free</code>. Sonst Use after free.</li>
+      </ol>
+    </section>
+
+    <section class="spick" id="spickzettel">
+      <span class="kicker">Zum Nachschlagen</span>
+      <h2>Spickzettel</h2>
+      <div class="card tscroll"><table>
+        <thead><tr><th>Ausdruck / Funktion</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>&amp;x</td><td>Adresse von <code>x</code></td></tr>
+          <tr><td>*p</td><td>Wert an der Adresse <code>p</code> (lesen oder schreiben)</td></tr>
+          <tr><td>p[i]</td><td>Dasselbe wie <code>*(p + i)</code></td></tr>
+          <tr><td>p-&gt;next</td><td>Dasselbe wie <code>(*p).next</code></td></tr>
+          <tr><td>void *</td><td>Adresse ohne Typ; vor Benutzung in <code>unsigned char *</code> umwandeln</td></tr>
+          <tr><td>size_t</td><td>Vorzeichenloser Typ für Größen und Längen</td></tr>
+          <tr><td>'\0'</td><td>Terminator am Ende jedes Strings (Wert 0)</td></tr>
+          <tr><td>c - '0' / n + '0'</td><td>Ziffernzeichen ↔ Zahl</td></tr>
+          <tr><td>malloc(n)</td><td><code>n</code> Bytes auf dem Heap, Inhalt zufällig, kann <code>NULL</code> sein</td></tr>
+          <tr><td>calloc(c, s)</td><td><code>c * s</code> Bytes, mit 0 gefüllt; Überlauf vorher prüfen</td></tr>
+          <tr><td>free(p)</td><td>Heap-Speicher zurückgeben; <code>free(NULL)</code> ist erlaubt</td></tr>
+          <tr><td>strlcpy / strlcat</td><td><code>size</code> = ganze Puffergröße; Rückgabe = gewünschte Länge</td></tr>
+          <tr><td>memcpy / memmove</td><td>Bytes kopieren; nur <code>memmove</code> verträgt Überlappung</td></tr>
+          <tr><td>char **</td><td>Array von Strings, endet mit <code>NULL</code> (<code>ft_split</code>)</td></tr>
+          <tr><td>t (*f)(args)</td><td>Funktionszeiger: <code>f</code> zeigt auf eine Funktion <code>t f(args)</code></td></tr>
+          <tr><td>t_list **lst</td><td>Zeiger auf den Listenanfang, damit die Funktion ihn ändern kann</td></tr>
+          <tr><td>write(fd, buf, n)</td><td><code>n</code> Bytes auf <code>fd</code> schreiben (0 = in, 1 = out, 2 = err)</td></tr>
+          <tr><td>cc -c x.c</td><td>Nur kompilieren → <code>x.o</code></td></tr>
+          <tr><td>ar rcs lib.a *.o</td><td>Statische Bibliothek bauen</td></tr>
+          <tr><td>$@ / $&lt;</td><td>Makefile: Ziel / erste Abhängigkeit</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <nav class="pager" aria-label="Kapitel"></nav>
+  </article>
+</div>
+
+<footer><div class="wrap"><span>Lernbuch · Berke Alca · 42 Heilbronn</span><a href="./">Alle Kapitel</a></div></footer>
+<script src="lernbuch.js"></script>
+</body>
+</html>

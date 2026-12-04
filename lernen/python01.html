@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>python01 – Lernbuch</title>
+<meta name="description" content="Lernbuch von Berke Alca: Objektorientierung in Python – Klassen, __init__ und self, Methoden, Kapselung, Vererbung mit super(), @staticmethod und @classmethod.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="lernbuch.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="../">Berke Alca</a>
+    <span class="crumb">/ <a href="./">Lernbuch</a> / python01</span>
+    <span class="sp"></span>
+    <button class="tb" id="theme" type="button" aria-label="Hell / Dunkel"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="display:block"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="progress"></div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="Inhalt"><span class="kicker">Inhalt</span><ol></ol></nav>
+
+  <article class="kapitel" data-kapitel="python01">
+    <header class="khead">
+      <span class="kicker">Kapitel 06 · Python</span>
+      <h1>python01</h1>
+      <p class="lead">Objektorientierung. Statt loser Variablen und Funktionen baust du eigene Typen: eine <code>Plant</code>, die ihre Daten und ihr Verhalten zusammenhält, sich gegen falsche Werte schützt und an <code>Flower</code>, <code>Tree</code> und <code>Vegetable</code> weitervererbt wird.</p>
+      <ul class="facts">
+        <li>Sprache <b>Python 3.10+</b></li>
+        <li>Übungen <b>ex0 – ex6</b></li>
+        <li>Linter <b>flake8</b></li>
+        <li>Thema <b>Klassen &amp; Vererbung</b></li>
+        <li class="ok">✅ bestanden</li>
+      </ul>
+    </header>
+
+    <details class="toc-m"><summary>Inhalt</summary><ol></ol></details>
+
+    <section class="glance">
+      <span class="kicker">Auf einen Blick</span>
+      <h2>Worum es im Subject geht</h2>
+      <p>Wieder der Garten, diesmal als Datenmodell. Jede Übung baut auf der vorigen auf: Aus einer einzelnen Pflanze wird eine Klasse, dann eine Fabrik für viele Pflanzen, dann eine geschützte Klasse mit Getter und Setter, dann eine ganze Familie von Pflanzentypen und am Ende eine Klasse mit eingebauter Statistik, statischen Methoden und Klassenmethoden.</p>
+      <ul>
+        <li>Mit <code>if __name__ == "__main__":</code> Programm und Modul trennen</li>
+        <li>Klassen definieren, Objekte erzeugen, <code>__init__</code> und <code>self</code> verstehen</li>
+        <li>Methoden schreiben, die den Zustand eines Objekts ändern</li>
+        <li>Viele Objekte in einer Liste verwalten</li>
+        <li>Daten kapseln: <code>_geschützte</code> Attribute, Getter, Setter, Validierung</li>
+        <li>Vererbung mit <code>super()</code>, Methoden überschreiben, Polymorphie</li>
+        <li>Verschachtelte Klassen, <code>@staticmethod</code> und <code>@classmethod</code></li>
+      </ul>
+      <p class="src">Grundlage: meine Lösungen in <a href="https://github.com/berke-alca/CoreCurriculum/tree/main/python01" target="_blank" rel="noopener">CoreCurriculum/python01</a> und das Subject des Moduls.</p>
+    </section>
+
+    <!-- 6.1 -->
+    <section class="topic" id="main-guard">
+      <h2><span class="num">6.1</span> if __name__ == "__main__"</h2>
+      <p>Aus <a href="python00.html#dateien-import">python00</a> weißt du: Ein <code>import</code> führt die ganze Datei aus. Oft willst du aber beides – die Datei soll als <b>Programm</b> laufen (<code>python3 datei.py</code>) und gleichzeitig als <b>Modul</b> importierbar sein, ohne dass dabei etwas ausgegeben wird. Dafür gibt es diesen Block:</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex0/ ft_garden_intro.py" data-lines="1-13">
+<pre><code>def ft_garden_intro() -&gt; None:
+    name: str = "Rose"
+    height: int = 25
+    age: int = 30
+    print("=== Welcome to My Garden ===")
+    print(f"Plant: {name}")
+    print(f"Height: {height}cm")
+    print(f"Age: {age} days")
+    print("=== End of Program ===")
+
+
+if __name__ == "__main__":
+    ft_garden_intro()</code></pre>
+        <figcaption><b>ex0:</b> Die Funktion wird nur aufgerufen, wenn die Datei direkt gestartet wird – nicht beim Import.</figcaption>
+      </figure>
+      <div class="out">=== Welcome to My Garden ===
+Plant: Rose
+Height: 25cm
+Age: 30 days
+=== End of Program ===</div>
+      <h3>Wie das funktioniert</h3>
+      <p>Jede Datei hat beim Ausführen eine eingebaute Variable <code>__name__</code>. Python setzt sie automatisch:</p>
+      <ul>
+        <li>Startest du die Datei direkt, ist <code>__name__</code> gleich <code>"__main__"</code>.</li>
+        <li>Wird sie importiert, ist <code>__name__</code> der Modulname, z. B. <code>"ft_garden_intro"</code>.</li>
+      </ul>
+      <p>Die Bedingung ist also nur beim direkten Start wahr. Alles, was „Programm“ ist (Testausgaben, Demo), gehört in diesen Block; alles, was „Bibliothek“ ist (Funktionen, Klassen), steht darüber.</p>
+      <h3>Variablen mit Type Hints</h3>
+      <p>In ex0 hast du auch Variablen annotiert: <code>name: str = "Rose"</code>. Das ist dieselbe Syntax wie bei Parametern – Python ignoriert sie beim Ausführen, mypy prüft sie.</p>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>In C war <code>main</code> fest der Einstiegspunkt, und eine zweite <code>main</code> in einer Bibliotheksdatei hätte beim Linken einen Fehler gegeben. Python hat keinen festen Einstiegspunkt, darum baust du ihn dir mit diesem <code>if</code> selbst. Denk an deine Test-<code>main.c</code> für <a href="libft.html">libft</a>: Die lag getrennt, damit sie nicht in <code>libft.a</code> landet – <code>__main__</code> ist dieselbe Trennung in einer Datei.</p>
+      </aside>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <ul>
+          <li>Der Dateiname in ex0 beginnt mit einem <b>Leerzeichen</b>: <code>ex0/" ft_garden_intro.py"</code>. Direkt starten geht, aber <code>import ft_garden_intro</code> scheitert mit <code>ModuleNotFoundError: No module named 'ft_garden_intro'</code> (ausprobiert). Ein Tester, der die Datei nach Namen sucht, findet sie nicht. Umbenennen lohnt sich.</li>
+          <li>ex1, ex2 und ex3 haben den <code>__main__</code>-Block noch nicht: <code>import ft_garden_data</code> gibt sofort „=== Garden Plant Registry ===“ und die drei Pflanzen aus. Ab ex4 ist er da.</li>
+        </ul>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Oben: Funktionen und Klassen. Unten: <code>if __name__ == "__main__":</code> mit allem, was nur beim direkten Start laufen soll.</p>
+      </aside>
+    </section>
+
+    <!-- 6.2 -->
+    <section class="topic" id="klassen-objekte">
+      <h2><span class="num">6.2</span> Klassen und Objekte</h2>
+      <p>Eine <b>Klasse</b> ist ein Bauplan. Sie beschreibt, welche Daten (<b>Attribute</b>) und welches Verhalten (<b>Methoden</b>) eine Sache hat. Ein <b>Objekt</b> (auch <i>Instanz</i>) ist ein konkretes Exemplar nach diesem Bauplan. Die Klasse <code>Plant</code> gibt es einmal, Pflanzen-Objekte so viele du willst – jedes mit eigenen Werten.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex1/ft_garden_data.py" data-lines="1-8">
+<pre><code>class Plant:
+    def __init__(self, name, height, age):
+        self.name = name
+        self.height = height
+        self.age = age
+
+    def show(self):
+        print(f"{self.name}: {self.height}cm, {self.age} days old")</code></pre>
+        <figcaption><b>ex1:</b> Die Klasse <code>Plant</code> mit drei Attributen (<code>name</code>, <code>height</code>, <code>age</code>) und einer Methode (<code>show</code>).</figcaption>
+      </figure>
+      <p>Ein Objekt erzeugst du, indem du die Klasse <b>wie eine Funktion aufrufst</b>:</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex1/ft_garden_data.py" data-lines="11-17">
+<pre><code>print("=== Garden Plant Registry ===")
+firPflanze = Plant("Rose", 25, 30)
+secPflanze = Plant("Sunflower", 80, 45)
+thirPflanze = Plant("Cactus", 125, 120)
+firPflanze.show()
+secPflanze.show()
+thirPflanze.show()</code></pre>
+      </figure>
+      <div class="out">=== Garden Plant Registry ===
+Rose: 25cm, 30 days old
+Sunflower: 80cm, 45 days old
+Cactus: 125cm, 120 days old</div>
+      <p><code>Plant("Rose", 25, 30)</code> legt ein neues Objekt an, ruft dafür <code>__init__</code> auf (siehe <a href="#init-self">6.3</a>) und gibt das fertige Objekt zurück. Danach erreichst du Attribute und Methoden mit dem Punkt: <code>firPflanze.name</code>, <code>firPflanze.show()</code>.</p>
+      <h3>Warum überhaupt Klassen?</h3>
+      <p>Ohne Klasse bräuchtest du für drei Pflanzen neun lose Variablen (<code>name1</code>, <code>height1</code>, <code>age1</code>, …) und eine Funktion <code>show(name, height, age)</code>, der du jedes Mal alles einzeln übergibst. Die Klasse bündelt, was zusammengehört, und die Methode weiß selbst, zu welchen Daten sie gehört.</p>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>Eine Klasse ist ein <code>struct</code> mit eingebauten Funktionen. Dein <code>t_list</code> aus <a href="libft.html">libft</a> hatte <code>content</code> und <code>next</code>, und die Funktionen dazu (<code>ft_lstnew</code>, <code>ft_lstadd_back</code>) standen lose daneben. In Python gehören die Funktionen in die Klasse, und <code>Plant(...)</code> übernimmt die Rolle von <code>ft_lstnew</code> – inklusive Speicher: kein <code>malloc</code>, kein <code>free</code>. Python räumt ein Objekt automatisch weg, sobald nichts mehr darauf zeigt.</p>
+      </aside>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Die Variablennamen <code>firPflanze</code>, <code>secPflanze</code>, <code>thirPflanze</code> (und <code>berkesPflanze</code> in ex2) mischen Deutsch und Englisch und sind <i>camelCase</i>. PEP 8 will <code>snake_case</code> für Variablen. Normales flake8 lässt das durch; mit dem Plugin <i>pep8-naming</i> kommt <code>N816 variable 'firPflanze' in global scope should not be mixedCase</code>. Lesbarer wäre z. B. <code>rose</code>, <code>sunflower</code>, <code>cactus</code> – der Name sagt dann, <i>welche</i> Pflanze es ist.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Klasse = Bauplan (<code>class Plant:</code>), Objekt = Exemplar (<code>Plant("Rose", 25, 30)</code>). Klassennamen in <code>CamelCase</code>, Objekte und Variablen in <code>snake_case</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 6.3 -->
+    <section class="topic" id="init-self">
+      <h2><span class="num">6.3</span> __init__ und self</h2>
+      <h3><code>__init__</code>: das Objekt einrichten</h3>
+      <p><code>__init__</code> ist eine besondere Methode (wegen der doppelten Unterstriche auch „Dunder-Methode“ genannt). Python ruft sie automatisch auf, direkt nachdem ein neues, leeres Objekt entstanden ist. Ihre Aufgabe: die Attribute mit Startwerten füllen. Sie gibt nichts zurück (<code>-&gt; None</code>).</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex1/ft_garden_data.py" data-lines="2-5">
+<pre><code>    def __init__(self, name, height, age):
+        self.name = name
+        self.height = height
+        self.age = age</code></pre>
+      </figure>
+      <h3>Was bei <code>Plant("Rose", 25, 30)</code> passiert</h3>
+      <ol>
+        <li>Python legt ein leeres <code>Plant</code>-Objekt im Speicher an.</li>
+        <li>Es ruft <code>Plant.__init__(neues_objekt, "Rose", 25, 30)</code> auf. Das neue Objekt landet in <code>self</code>, die übrigen Werte in <code>name</code>, <code>height</code>, <code>age</code>.</li>
+        <li><code>self.name = name</code> legt am Objekt ein Attribut <code>name</code> an und speichert den Wert darin.</li>
+        <li>Das fertige Objekt wird zurückgegeben und z. B. in <code>firPflanze</code> gespeichert.</li>
+      </ol>
+      <h3><code>self</code>: „dieses Objekt hier“</h3>
+      <p><code>self</code> ist der erste Parameter jeder normalen Methode. Er ist das Objekt, auf dem die Methode gerade aufgerufen wurde. <code>rose.show()</code> ist in Wahrheit nur eine Kurzform für <code>Plant.show(rose)</code> – Python setzt <code>rose</code> automatisch als <code>self</code> ein.</p>
+      <p>Darum musst du in Methoden immer <code>self.</code> schreiben: <code>name</code> allein wäre eine lokale Variable (oder der Parameter), <code>self.name</code> ist das Attribut, das am Objekt hängt und den Methodenaufruf überlebt.</p>
+      <figure class="code" data-lang="python">
+<pre><code>rose = Plant("Rose", 25, 30)
+cactus = Plant("Cactus", 125, 120)
+
+rose.show()           # self ist rose   → Rose: 25cm, 30 days old
+Plant.show(cactus)    # dasselbe wie cactus.show()</code></pre>
+      </figure>
+      <h3>Attribute sind dynamisch</h3>
+      <p>Anders als bei einem <code>struct</code> steht nirgends eine feste Liste der Felder. Jede Zuweisung <code>self.x = …</code> legt ein Attribut an – auch außerhalb von <code>__init__</code>, sogar von außen (<code>rose.farbe = "rot"</code>). Gute Praxis: <b>alle</b> Attribute in <code>__init__</code> anlegen, damit man an einer Stelle sieht, was ein Objekt hat. Die Namen der Parameter und der Attribute müssen übrigens nicht gleich sein: In ex2 speicherst du den Parameter <code>age</code> als <code>self.days</code>.</p>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p><code>self</code> ist der Zeiger auf das <code>struct</code>, den du in C jeder Funktion selbst übergeben hast: <code>void show(t_plant *p)</code> und dann <code>p-&gt;name</code>. In Python wird er automatisch übergeben, und aus <code>p-&gt;name</code> wird <code>self.name</code>.</p>
+      </aside>
+      <aside class="note falle"><b>Falle</b>
+        <p><code>self</code> in der Parameterliste vergessen (<code>def show():</code>) führt beim Aufruf zu <code>TypeError: Plant.show() takes 0 positional arguments but 1 was given</code> – das „1“ ist das Objekt, das Python automatisch mitschickt.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>__init__</code> füllt das neue Objekt. <code>self</code> ist immer der erste Parameter und steht für das Objekt. Attribute immer mit <code>self.</code> ansprechen.</p>
+      </aside>
+    </section>
+
+    <!-- 6.4 -->
+    <section class="topic" id="methoden">
+      <h2><span class="num">6.4</span> Methoden: Verhalten und Zustand</h2>
+      <p>Eine <b>Methode</b> ist eine Funktion, die in der Klasse steht und über <code>self</code> an die Daten des Objekts herankommt. Methoden können Werte nur lesen (wie <code>show</code>) oder den <b>Zustand</b> des Objekts ändern (wie <code>grow</code> und <code>age</code>). Die Änderung bleibt am Objekt hängen – beim nächsten Aufruf sind die neuen Werte da.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex2/ft_plant_growth.py" data-lines="1-16">
+<pre><code>class Plant:
+    def __init__(self, name, height, age):
+        self.name = name
+        self.height = height
+        self.days = age
+        self.growthWeek = 0.0
+
+    def grow(self):
+        self.height += 0.8
+        self.growthWeek += 0.800
+
+    def age(self):
+        self.days += 1
+
+    def show(self):
+        print(f"{self.name}: {self.height}cm, {self.days} days old\n")</code></pre>
+        <figcaption><b>ex2:</b> <code>grow()</code> erhöht Höhe und Wochenwachstum, <code>age()</code> zählt einen Tag weiter. Beide ändern Attribute über <code>self</code>.</figcaption>
+      </figure>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex2/ft_plant_growth.py" data-lines="19-27">
+<pre><code>print("=== Garden Plant Growth ===")
+berkesPflanze = Plant("Rose", 25, 30)
+berkesPflanze.show()
+for a in range(1, 8):
+    print(f"=== Day {a} ===")
+    berkesPflanze.grow()
+    berkesPflanze.age()
+    berkesPflanze.show()
+print(f"Growth this week: {berkesPflanze.growthWeek}cm")</code></pre>
+        <figcaption>Eine Woche simulieren: sieben Mal wachsen, altern, anzeigen.</figcaption>
+      </figure>
+      <div class="out">=== Garden Plant Growth ===
+Rose: 25cm, 30 days old
+
+=== Day 1 ===
+Rose: 25.8cm, 31 days old
+
+=== Day 2 ===
+Rose: 26.6cm, 32 days old
+
+=== Day 3 ===
+Rose: 27.400000000000002cm, 33 days old
+
+=== Day 4 ===
+Rose: 28.200000000000003cm, 34 days old
+
+=== Day 5 ===
+Rose: 29.000000000000004cm, 35 days old
+
+=== Day 6 ===
+Rose: 29.800000000000004cm, 36 days old
+
+=== Day 7 ===
+Rose: 30.600000000000005cm, 37 days old
+
+Growth this week: 5.6cm</div>
+      <h3>Wieso 27.400000000000002?</h3>
+      <p>Das ist die Float-Ungenauigkeit aus <a href="python00.html#rechnen">python00, 5.4</a>: 0,8 lässt sich binär nicht exakt speichern, und bei jeder Addition kommt ein winziger Fehler dazu. f-Strings zeigen ohne Formatangabe die volle Darstellung. Zwei saubere Lösungen:</p>
+      <figure class="code" data-lang="python">
+<pre><code># 1. Beim Speichern runden (so machst du es ab ex5)
+self.height = round(self.height + 0.8, 1)
+
+# 2. Erst bei der Ausgabe runden
+print(f"{self.name}: {self.height:.1f}cm, {self.days} days old")</code></pre>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <ul>
+          <li>Genau dieser Effekt steckt in meiner ex2-Ausgabe (oben echt ausgeführt). In ex5 und ex6 habe ich es mit <code>round(self._height + 2.1, 1)</code> gelöst – die Karotte landet sauber bei <code>34.5cm</code>.</li>
+          <li>Die Methode <code>age()</code> und die Variable <code>self.days</code> haben verschiedene Namen – das ist hier wichtig. Hieße das Attribut <code>self.age</code>, würde es die Methode <code>age</code> am Objekt überdecken, und <code>rose.age()</code> gäbe <code>TypeError: 'int' object is not callable</code>.</li>
+          <li><code>growthWeek</code> ist camelCase, nach PEP 8 <code>growth_week</code>. In ex3 steht das Attribut noch in <code>__init__</code>, wird dort aber nie benutzt.</li>
+        </ul>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Methoden ändern den Zustand über <code>self.attr = …</code>. Methoden- und Attributnamen dürfen sich nicht überschneiden. Floats für die Anzeige runden.</p>
+      </aside>
+    </section>
+
+    <!-- 6.5 -->
+    <section class="topic" id="listen-objekte">
+      <h2><span class="num">6.5</span> Viele Objekte: Listen und Fabriken</h2>
+      <p>Sobald du mehr als ein paar Objekte hast, gehören sie in eine <b>Liste</b>. Eine Liste in Python (<code>[ … ]</code>) kann beliebige Objekte enthalten, wächst von selbst und lässt sich mit <code>for</code> durchlaufen.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex3/ft_plant_factory.py" data-lines="12-21">
+<pre><code>print("=== Plant Factory Output ===")
+plants = [
+    Plant("Rose", 25.0, 30),
+    Plant("Oak", 200.0, 365),
+    Plant("Cactus", 5.0, 90),
+    Plant("Sunflower", 80.0, 45),
+    Plant("Fern", 15.0, 120),
+]
+for a in plants:
+    a.show()</code></pre>
+        <figcaption><b>ex3:</b> Fünf Objekte direkt in der Liste erzeugt, danach mit einer Schleife alle angezeigt. Das Komma nach dem letzten Element ist erlaubt und macht spätere Ergänzungen einfacher.</figcaption>
+      </figure>
+      <div class="out">=== Plant Factory Output ===
+Created: Rose: 25.0cm, 30 days old
+Created: Oak: 200.0cm, 365 days old
+Created: Cactus: 5.0cm, 90 days old
+Created: Sunflower: 80.0cm, 45 days old
+Created: Fern: 15.0cm, 120 days old</div>
+      <h3>Was du mit einer Liste von Objekten tun kannst</h3>
+      <figure class="code" data-lang="python">
+<pre><code>plants.append(Plant("Mint", 10.0, 20))        # hinten anhängen
+print(len(plants))                            # 6
+print(plants[0].name)                         # Rose – Index wie in C
+print(plants[-1].name)                        # Mint – negativ zählt von hinten
+
+# Daten aus Tupeln in Objekte verwandeln (List Comprehension)
+data = [("Rose", 25.0, 30), ("Oak", 200.0, 365)]
+plants = [Plant(n, h, a) for n, h, a in data]
+
+# Suchen und filtern
+tall = [p for p in plants if p.height &gt; 50]
+oldest = max(plants, key=lambda p: p.days)</code></pre>
+      </figure>
+      <h3>Listen speichern Verweise</h3>
+      <p>Eine Liste enthält nicht Kopien der Objekte, sondern <b>Verweise</b> auf sie. Holst du ein Objekt aus der Liste und änderst es, ist es auch „in der Liste“ geändert – es ist dasselbe Objekt. Dasselbe gilt bei Zuweisungen: <code>b = a</code> kopiert kein Objekt, sondern lässt zwei Namen auf dasselbe zeigen.</p>
+      <p>Die Schleifenvariable sollte sagen, was sie ist: <code>for plant in plants:</code> liest sich wie ein Satz. Die Konvention „Liste im Plural, Element im Singular“ macht Code sofort verständlich.</p>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>In C hättest du ein Array von Zeigern (<code>t_plant **</code>) mit fester Größe gebraucht, oder eine verkettete Liste wie in <a href="libft.html">libft</a> mit <code>ft_lstadd_back</code> und <code>ft_lstiter</code>. Pythons Liste ist ein dynamisches Array von Verweisen: <code>append</code> vergrößert sie selbst, <code>for p in plants</code> ersetzt <code>ft_lstiter</code>, und <code>plants[i]</code> ist ein schneller Zugriff wie beim Array.</p>
+      </aside>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Die Schleife heißt <code>for a in plants:</code> – <code>for plant in plants:</code> wäre selbsterklärend. Und <code>show()</code> gibt hier „Created: …“ aus: Die Methode beschreibt damit nicht mehr die Pflanze, sondern ein Ereignis. Sauberer ist, das „Created:“ in die Schleife zu schreiben (<code>print("Created: ", end="")</code>, wie du es in ex4 machst) und <code>show()</code> neutral zu lassen.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Viele Objekte → Liste. <code>append</code>, <code>len</code>, Index, <code>for x in liste</code>. Listen halten Verweise, keine Kopien.</p>
+      </aside>
+    </section>
+
+    <!-- 6.6 -->
+    <section class="topic" id="kapselung">
+      <h2><span class="num">6.6</span> Kapselung: geschützte Attribute, Getter und Setter</h2>
+      <p>Bisher konnte jeder <code>rose.height = -50</code> schreiben, und die Pflanze hätte eine negative Höhe. <b>Kapselung</b> heißt: Ein Objekt schützt seine Daten selbst. Von außen gibt es nur kontrollierte Wege hinein, die prüfen, ob ein Wert Sinn ergibt.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex4/ft_garden_security.py" data-lines="1-34">
+<pre><code>class Plant:
+    def __init__(self, name: str, height: float, age: int) -&gt; None:
+        self.name = name
+        self._height = 0.0
+        self._age = 0
+        if height &gt;= 0:
+            self._height = height
+        if age &gt;= 0:
+            self._age = age
+
+    def get_height(self) -&gt; float:
+        return self._height
+
+    def get_age(self) -&gt; int:
+        return self._age
+
+    def set_height(self, height: float) -&gt; None:
+        if height &lt; 0:
+            print(f"{self.name}: Error, height can't be negative")
+            print("Height update rejected")
+        else:
+            self._height = height
+            print(f"Height updated: {height}cm")
+
+    def set_age(self, age: int) -&gt; None:
+        if age &lt; 0:
+            print(f"{self.name}: Error, age can't be negative")
+            print("Age update rejected")
+        else:
+            self._age = age
+            print(f"Age updated: {age} days")
+
+    def show(self) -&gt; None:
+        print(f"{self.name}: {float(self._height)}cm, {self._age} days old")</code></pre>
+        <figcaption><b>ex4:</b> Höhe und Alter liegen in <code>_height</code> und <code>_age</code>. Lesen geht über <code>get_…</code>, Ändern nur über <code>set_…</code> – und der Setter lehnt negative Werte ab.</figcaption>
+      </figure>
+      <div class="out">=== Garden Security System ===
+Plant created: Rose: 15.0cm, 10 days old
+
+Height updated: 25cm
+Age updated: 30 days
+
+Rose: Error, height can't be negative
+Height update rejected
+Rose: Error, age can't be negative
+Age update rejected
+
+Current state: Rose: 25.0cm, 30 days old</div>
+      <h3>Der Unterstrich ist eine Abmachung</h3>
+      <p>Python hat kein <code>private</code> wie C++ oder Java. Ein führender Unterstrich (<code>_height</code>) heißt nach Konvention: „intern, bitte nicht von außen anfassen“. Technisch geht es trotzdem: <code>rose._height = -99</code> funktioniert, und <code>get_height()</code> liefert danach <code>-99</code>. Die Regel richtet sich an Programmierer, nicht an den Interpreter. Linter und IDEs warnen aber, wenn du von außen auf <code>_attr</code> zugreifst.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Schreibweise</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td><code>name</code></td><td>öffentlich, darf jeder lesen und schreiben</td></tr>
+          <tr><td><code>_name</code></td><td>„geschützt“: intern, nur die Klasse und ihre Kinder sollen es benutzen</td></tr>
+          <tr><td><code>__name</code></td><td>Python benennt es intern um (<code>_Plant__name</code>), damit Kindklassen es nicht aus Versehen überschreiben</td></tr>
+          <tr><td><code>__name__</code></td><td>reserviert für Python selbst (<code>__init__</code>, <code>__str__</code>, …)</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Validierung gehört an eine Stelle</h3>
+      <p>Der Vorteil eines Setters: Die Prüfung steht <b>einmal</b> in der Klasse statt vor jeder Zuweisung im ganzen Programm. Ändert sich die Regel (z. B. maximale Höhe 500 cm), änderst du nur den Setter.</p>
+      <h3>Der Python-Weg: <code>@property</code></h3>
+      <p>Getter und Setter wie in ex4 sind im Subject gefragt und funktionieren. In fertigem Python-Code siehst du dafür meist <code>@property</code>: Von außen sieht es aus wie ein normales Attribut, intern läuft trotzdem deine Prüfung.</p>
+      <figure class="code" data-lang="python">
+<pre><code>class Plant:
+    def __init__(self, name: str, height: float) -&gt; None:
+        self.name = name
+        self._height = 0.0
+        self.height = height          # läuft schon durch den Setter
+
+    @property
+    def height(self) -&gt; float:        # Getter
+        return self._height
+
+    @height.setter
+    def height(self, value: float) -&gt; None:
+        if value &lt; 0:
+            raise ValueError("height can't be negative")
+        self._height = value
+
+
+rose = Plant("Rose", 15.0)
+rose.height = 25        # ruft den Setter auf
+print(rose.height)      # ruft den Getter auf → 25
+rose.height = -5        # ValueError</code></pre>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <ul>
+          <li>Der Konstruktor prüft auch, aber <b>stumm</b>: <code>Plant("Rose", -5, 10)</code> ergibt still eine Höhe von <code>0.0</code> (ausprobiert), während der Setter eine Meldung ausgibt. Einheitlicher wäre, in <code>__init__</code> einfach <code>self.set_height(height)</code> aufzurufen – dann gilt überall dieselbe Regel.</li>
+          <li>Die Setter melden Fehler mit <code>print</code>. Für die Übung passt das. Mit <a href="python02.html#raise">python02</a> würdest du stattdessen <code>raise ValueError(...)</code> nehmen, damit der Aufrufer entscheiden kann, was passiert.</li>
+          <li>mypy ist mit ex4 auch im <code>--strict</code>-Modus zufrieden, flake8 ebenso.</li>
+        </ul>
+      </aside>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>In C gab es nur Disziplin: Jedes Feld eines <code>struct</code> war für jeden schreibbar. Die einzige echte Kapselung war ein „undurchsichtiger“ Typ, dessen Felder nur in der <code>.c</code>-Datei bekannt sind. Python ist ähnlich offen – der Unterstrich ist ein Hinweis, keine Mauer.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>_attr</code> = intern. Von außen über Getter/Setter oder <code>@property</code>. Jede Prüfung an <b>einer</b> Stelle – und auch im Konstruktor benutzen.</p>
+      </aside>
+    </section>
+
+    <!-- 6.7 -->
+    <section class="topic" id="vererbung">
+      <h2><span class="num">6.7</span> Vererbung und super()</h2>
+      <p>Eine Blume, ein Baum und ein Gemüse sind alle Pflanzen: Sie haben Namen, Höhe und Alter, sie wachsen und altern. Aber jede hat etwas Eigenes – Farbe, Stammdurchmesser, Erntezeit. Mit <b>Vererbung</b> schreibst du das Gemeinsame einmal in <code>Plant</code> und lässt die speziellen Klassen davon erben.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex5/ft_plant_types.py" data-lines="43-59">
+<pre><code>class Flower(Plant):
+    def __init__(self, name: str, height: float, age: int,
+                 color: str) -&gt; None:
+        super().__init__(name, height, age)
+        self.color = color
+        self.bloomed = False
+
+    def bloom(self) -&gt; None:
+        self.bloomed = True
+
+    def show(self) -&gt; None:
+        super().show()
+        print(f" Color: {self.color}")
+        if self.bloomed:
+            print(f" {self.name} is blooming beautifully!")
+        else:
+            print(f" {self.name} has not bloomed yet")</code></pre>
+        <figcaption><b>ex5:</b> <code>class Flower(Plant)</code> heißt „Flower erbt von Plant“. Alles aus <code>Plant</code> (Getter, Setter, <code>grow</code>, <code>age</code>) ist automatisch dabei; neu sind <code>color</code>, <code>bloomed</code> und <code>bloom()</code>.</figcaption>
+      </figure>
+      <h3>Begriffe</h3>
+      <ul>
+        <li><b>Elternklasse</b> (Basisklasse, Oberklasse): <code>Plant</code></li>
+        <li><b>Kindklasse</b> (abgeleitete Klasse, Unterklasse): <code>Flower</code>, <code>Tree</code>, <code>Vegetable</code></li>
+        <li>„ist ein“-Beziehung: Eine <code>Flower</code> <b>ist eine</b> <code>Plant</code>. <code>isinstance(tulip, Plant)</code> ist <code>True</code>.</li>
+      </ul>
+      <h3><code>super().__init__(…)</code></h3>
+      <p>Die Kindklasse hat ein eigenes <code>__init__</code>, das das der Elternklasse <b>ersetzt</b>. Damit die geerbten Attribute (<code>name</code>, <code>_height</code>, <code>_age</code>) trotzdem angelegt und geprüft werden, ruft sie als Erstes mit <code>super().__init__(name, height, age)</code> den Konstruktor von <code>Plant</code> auf. <code>super()</code> heißt: „die Version in meiner Elternklasse“. Danach kommen nur noch die neuen Attribute.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex5/ft_plant_types.py" data-lines="62-74">
+<pre><code>class Tree(Plant):
+    def __init__(self, name: str, height: float, age: int,
+                 trunk_diameter: float) -&gt; None:
+        super().__init__(name, height, age)
+        self.trunk_diameter = trunk_diameter
+
+    def produce_shade(self) -&gt; None:
+        print(f"Tree {self.name} now produces a shade of "
+              f"{self._height}cm long and {self.trunk_diameter}cm wide.")
+
+    def show(self) -&gt; None:
+        super().show()
+        print(f" Trunk diameter: {self.trunk_diameter}cm")</code></pre>
+        <figcaption><b>ex5:</b> <code>Tree</code> nach demselben Muster. <code>produce_shade()</code> greift auf <code>self._height</code> zu – Kindklassen dürfen geschützte Attribute der Eltern benutzen.</figcaption>
+      </figure>
+      <div class="out">Birch: 350.0cm, 900 days old
+ Trunk diameter: 8.5cm
+&gt; birch.produce_shade()
+Tree Birch now produces a shade of 350.0cm long and 8.5cm wide.</div>
+      <h3>Mehrere Ebenen</h3>
+      <p>In ex6 erbt <code>Seed</code> von <code>Flower</code>, die von <code>Plant</code> erbt. Python sucht ein Attribut oder eine Methode zuerst in der Klasse des Objekts, dann in der Elternklasse, dann in deren Elternklasse – bis <code>object</code>, der Wurzel aller Klassen. Diese Reihenfolge heißt <b>MRO</b> (Method Resolution Order) und steht in <code>Seed.__mro__</code>:</p>
+      <figure class="code" data-lang="python">
+<pre><code>object
+└── Plant
+    ├── Flower
+    │   └── Seed
+    ├── Tree
+    └── Vegetable</code></pre>
+      </figure>
+      <aside class="note falle"><b>Falle</b>
+        <p>Vergisst du <code>super().__init__(…)</code>, gibt es die Eltern-Attribute schlicht nicht. Der Fehler kommt erst später, an ganz anderer Stelle: <code>AttributeError: 'Flower' object has no attribute 'name'</code> beim ersten <code>show()</code>, weil <code>Plant.show()</code> auf <code>self.name</code> zugreift.</p>
+      </aside>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>In C hättest du „Vererbung“ nachgebaut, indem du ein <code>t_plant</code> als erstes Feld in <code>t_flower</code> steckst und zur Initialisierung zuerst <code>init_plant(&amp;flower-&gt;base, …)</code> aufrufst. <code>super().__init__</code> ist genau dieser erste Aufruf – nur dass die Sprache das Feld-Verschachteln für dich übernimmt.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>class Kind(Eltern):</code> erbt alles. Im eigenen <code>__init__</code> zuerst <code>super().__init__(…)</code>, dann die neuen Attribute.</p>
+      </aside>
+    </section>
+
+    <!-- 6.8 -->
+    <section class="topic" id="ueberschreiben">
+      <h2><span class="num">6.8</span> Methoden überschreiben und Polymorphie</h2>
+      <p>Hat die Kindklasse eine Methode mit demselben Namen wie die Elternklasse, <b>überschreibt</b> sie diese. Für Objekte der Kindklasse läuft dann die neue Version. Mit <code>super().methode()</code> kannst du die alte Version trotzdem aufrufen und nur <b>erweitern</b> statt ersetzen.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex5/ft_plant_types.py" data-lines="77-91">
+<pre><code>class Vegetable(Plant):
+    def __init__(self, name: str, height: float, age: int,
+                 harvest_season: str) -&gt; None:
+        super().__init__(name, height, age)
+        self.harvest_season = harvest_season
+        self.nutritional_value = 0
+
+    def age(self) -&gt; None:
+        super().age()
+        self.nutritional_value += 1
+
+    def show(self) -&gt; None:
+        super().show()
+        print(f" Harvest season: {self.harvest_season}")
+        print(f" Nutritional value: {self.nutritional_value}")</code></pre>
+        <figcaption><b>ex5:</b> <code>Vegetable</code> überschreibt zwei Methoden. <code>age()</code> zählt erst über <code>super().age()</code> einen Tag weiter und erhöht dann den Nährwert. <code>show()</code> gibt erst die Plant-Zeile aus und hängt zwei eigene Zeilen an.</figcaption>
+      </figure>
+      <div class="out">Carrot: 3.0cm, 5 days old
+ Harvest season: October
+ Nutritional value: 0
+&gt; carrot grows and ages for 15 days
+Carrot: 34.5cm, 20 days old
+ Harvest season: October
+ Nutritional value: 15</div>
+      <h3>Drei Arten, mit einer geerbten Methode umzugehen</h3>
+      <div class="tscroll"><table>
+        <thead><tr><th>Was</th><th>Wie</th><th>Beispiel</th></tr></thead>
+        <tbody>
+          <tr><td>übernehmen</td><td>nichts schreiben</td><td><code>Flower</code> nutzt <code>grow()</code> von <code>Plant</code></td></tr>
+          <tr><td>erweitern</td><td>überschreiben + <code>super().methode()</code></td><td><code>Vegetable.age()</code>, alle <code>show()</code></td></tr>
+          <tr><td>ersetzen</td><td>überschreiben ohne <code>super()</code></td><td>komplett eigenes Verhalten</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Polymorphie</h3>
+      <p>„Vielgestaltigkeit“: Derselbe Aufruf macht je nach Objekt etwas anderes. Du kannst Blumen, Bäume und Gemüse in <b>eine</b> Liste packen und alle gleich behandeln – jedes Objekt weiß selbst, welche <code>show()</code> es hat:</p>
+      <figure class="code" data-lang="python">
+<pre><code>garden = [
+    Flower("Tulip", 12.5, 7, "yellow"),
+    Tree("Birch", 350.0, 900, 8.5),
+    Vegetable("Carrot", 3.0, 5, "October"),
+]
+for plant in garden:
+    plant.show()          # ruft jeweils die passende Version auf</code></pre>
+      </figure>
+      <div class="out">Tulip: 12.5cm, 7 days old
+ Color: yellow
+ Tulip has not bloomed yet
+Birch: 350.0cm, 900 days old
+ Trunk diameter: 8.5cm
+Carrot: 3.0cm, 5 days old
+ Harvest season: October
+ Nutritional value: 0</div>
+      <p>Die Schleife muss nicht wissen, welche Pflanzenart sie vor sich hat. Kommt morgen eine neue Klasse <code>Herb(Plant)</code> dazu, funktioniert die Schleife ohne Änderung.</p>
+      <p>Noch eine Ebene tiefer zeigt ex6: <code>Seed</code> erweitert <code>Flower</code>, die wiederum <code>Plant</code> erweitert. <code>super().bloom()</code> setzt <code>bloomed</code>, danach kommen die Samen dazu.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex6/ft_garden_analytics.py" data-lines="96-108">
+<pre><code>class Seed(Flower):
+    def __init__(self, name: str, height: float, age: int,
+                 color: str) -&gt; None:
+        super().__init__(name, height, age, color)
+        self.seeds = 0
+
+    def bloom(self) -&gt; None:
+        super().bloom()
+        self.seeds = 42
+
+    def show(self) -&gt; None:
+        super().show()
+        print(f" Seeds: {self.seeds}")</code></pre>
+      </figure>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>In C bräuchtest du dafür Funktionszeiger im <code>struct</code> (so wie <code>ft_lstiter</code> eine Funktion <code>f</code> übergeben bekommt) oder ein <code>if (type == FLOWER) … else if (type == TREE) …</code>. Python sucht die richtige Methode automatisch über die Klasse des Objekts.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Gleicher Name in der Kindklasse = überschrieben. <code>super().methode()</code> ruft die Eltern-Version. Polymorphie: ein Aufruf, je nach Objekt anderes Verhalten.</p>
+      </aside>
+    </section>
+
+    <!-- 6.9 -->
+    <section class="topic" id="verschachtelte-klassen">
+      <h2><span class="num">6.9</span> Verschachtelte Klassen und Komposition</h2>
+      <p>In ex6 soll jede Pflanze mitzählen, wie oft <code>grow</code>, <code>age</code> und <code>show</code> aufgerufen wurden. Statt drei weitere Zähler direkt in <code>Plant</code> zu stopfen, steckt die Statistik in einer eigenen kleinen Klasse – und die steht <b>innerhalb</b> von <code>Plant</code>.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex6/ft_garden_analytics.py" data-lines="1-29">
+<pre><code>class Plant:
+    def __init__(self, name: str, height: float, age: int) -&gt; None:
+        self.name = name
+        self._height = 0.0
+        self._age = 0
+        if height &gt;= 0:
+            self._height = height
+        if age &gt;= 0:
+            self._age = age
+        self._stats = Plant.Stats()
+
+    class Stats:
+        def __init__(self) -&gt; None:
+            self._grow = 0
+            self._age = 0
+            self._show = 0
+
+        def add_grow(self) -&gt; None:
+            self._grow += 1
+
+        def add_age(self) -&gt; None:
+            self._age += 1
+
+        def add_show(self) -&gt; None:
+            self._show += 1
+
+        def display(self) -&gt; None:
+            print(f"Stats: {self._grow} grow, {self._age} age, "
+                  f"{self._show} show")</code></pre>
+        <figcaption><b>ex6:</b> <code>Stats</code> ist eine Klasse in der Klasse. Jede Pflanze bekommt in <code>__init__</code> ihr eigenes <code>Stats</code>-Objekt (<code>self._stats</code>).</figcaption>
+      </figure>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex6/ft_garden_analytics.py" data-lines="53-63">
+<pre><code>    def show(self) -&gt; None:
+        self._stats.add_show()
+        print(f"{self.name}: {float(self._height)}cm, {self._age} days old")
+
+    def grow(self) -&gt; None:
+        self._stats.add_grow()
+        self._height = round(self._height + 2.1, 1)
+
+    def age(self) -&gt; None:
+        self._stats.add_age()
+        self._age += 1</code></pre>
+        <figcaption>Jede Methode meldet sich bei ihrem Statistik-Objekt, bevor sie ihre eigentliche Arbeit macht.</figcaption>
+      </figure>
+      <h3>Was die Verschachtelung bedeutet – und was nicht</h3>
+      <ul>
+        <li><code>Stats</code> ist über <code>Plant.Stats</code> erreichbar. Die Verschachtelung ist vor allem eine <b>Ordnung im Namensraum</b>: Sie sagt „diese Klasse gehört zu Plant“ und belegt keinen Namen auf Modulebene.</li>
+        <li>Ein <code>Stats</code>-Objekt hat <b>keinen</b> automatischen Zugriff auf seine Pflanze. Es hat sein eigenes <code>self</code>. Darum gibt es kein Durcheinander zwischen <code>Plant._age</code> (das Alter) und <code>Stats._age</code> (die Anzahl der <code>age()</code>-Aufrufe), obwohl beide gleich heißen.</li>
+        <li>Weil <code>Flower</code>, <code>Tree</code>, <code>Seed</code> von <code>Plant</code> erben und <code>super().__init__</code> aufrufen, bekommt jedes Objekt automatisch seine Statistik.</li>
+      </ul>
+      <h3>Komposition: „hat ein“</h3>
+      <p>Vererbung beschreibt „ist ein“ (eine Flower <i>ist eine</i> Plant). <code>self._stats</code> beschreibt etwas anderes: Eine Plant <b>hat eine</b> Statistik. Das nennt man <b>Komposition</b> – ein Objekt besteht aus anderen Objekten. Faustregel: Komposition, wenn es ein Teil ist; Vererbung nur, wenn es wirklich eine Sonderform ist.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex6/ft_garden_analytics.py" data-lines="143-150">
+<pre><code>if __name__ == "__main__":
+    seed = Seed("rose", 2, 3, "red")
+    seed.show()
+    seed.bloom()
+    seed.show()
+    unknown = Plant.empty_object()
+    unknown.show()
+    unknown._stats.display()</code></pre>
+        <figcaption><b>ex6, Test:</b> Ein <code>Seed</code> vor und nach dem Blühen, dann eine leere Pflanze aus der Fabrik (siehe <a href="#static-classmethod">6.10</a>) und ihre Statistik.</figcaption>
+      </figure>
+      <div class="out">rose: 2.0cm, 3 days old
+ Color: red
+ rose has not bloomed yet
+ Seeds: 0
+rose: 2.0cm, 3 days old
+ Color: red
+ rose is blooming beautifully!
+ Seeds: 42
+Unknown plant: 0.0cm, 0 days old
+Stats: 0 grow, 0 age, 1 show</div>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Am Ende des Tests steht <code>unknown._stats.display()</code>. Damit greift Code <b>außerhalb</b> der Klasse auf das geschützte <code>_stats</code> zu – genau das, was der Unterstrich verhindern soll (siehe <a href="#kapselung">6.6</a>). Besser: eine öffentliche Methode in <code>Plant</code>, z. B.</p>
+        <figure class="code" data-lang="python">
+<pre><code>def display_stats(self) -&gt; None:
+    self._stats.display()</code></pre>
+        </figure>
+        <p>Dann bleibt <code>_stats</code> ein internes Detail, und der Test ruft <code>unknown.display_stats()</code>.</p>
+      </aside>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>Komposition ist ein <code>struct</code>, das ein anderes <code>struct</code> als Feld enthält – wie ein Stack in <a href="push_swap.html">push_swap</a>, der seine Elemente und seine Größe zusammenhält. Neu ist nur, dass das innere „struct“ eigene Methoden mitbringt.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Verschachtelte Klasse = Ordnung, kein Zauber: kein Zugriff aufs äußere Objekt. „ist ein“ → Vererbung, „hat ein“ → Komposition.</p>
+      </aside>
+    </section>
+
+    <!-- 6.10 -->
+    <section class="topic" id="static-classmethod">
+      <h2><span class="num">6.10</span> @staticmethod und @classmethod</h2>
+      <p>Normale Methoden bekommen das Objekt als <code>self</code>. Manche Funktionen gehören aber thematisch zur Klasse, ohne ein bestimmtes Objekt zu brauchen. Dafür gibt es zwei <b>Dekoratoren</b> – die <code>@</code>-Zeile über einer Methode ändert, wie sie aufgerufen wird.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python01/ex6/ft_garden_analytics.py" data-lines="65-74">
+<pre><code>    @staticmethod
+    def is_older(days: int) -&gt; bool:
+        if days &gt; 365:
+            return True
+        else:
+            return False
+
+    @classmethod
+    def empty_object(cls) -&gt; "Plant":
+        return cls("Unknown plant", 0.0, 0)</code></pre>
+        <figcaption><b>ex6:</b> <code>is_older</code> braucht weder Objekt noch Klasse – nur eine Zahl. <code>empty_object</code> baut über <code>cls</code> ein neues Objekt mit Standardwerten.</figcaption>
+      </figure>
+      <h3>Die drei Methodenarten im Vergleich</h3>
+      <div class="tscroll"><table>
+        <thead><tr><th>Art</th><th>Erster Parameter</th><th>Aufruf</th><th>Wofür</th></tr></thead>
+        <tbody>
+          <tr><td>normale Methode</td><td><code>self</code> (das Objekt)</td><td><code>rose.show()</code></td><td>liest/ändert ein bestimmtes Objekt</td></tr>
+          <tr><td><code>@staticmethod</code></td><td>keiner</td><td><code>Plant.is_older(400)</code></td><td>Hilfsfunktion, die thematisch zur Klasse gehört</td></tr>
+          <tr><td><code>@classmethod</code></td><td><code>cls</code> (die Klasse)</td><td><code>Plant.empty_object()</code></td><td>alternative Konstruktoren („Fabriken“)</td></tr>
+        </tbody>
+      </table></div>
+      <h3><code>@staticmethod</code></h3>
+      <p>Eine statische Methode ist eine ganz normale Funktion, die nur im Namensraum der Klasse wohnt. Sie kann über die Klasse oder ein Objekt aufgerufen werden: <code>Plant.is_older(400)</code> → <code>True</code>, <code>Seed.is_older(10)</code> → <code>False</code>.</p>
+      <h3><code>@classmethod</code> als Fabrik</h3>
+      <p>Eine Klassenmethode bekommt die <b>Klasse</b> selbst als <code>cls</code>. <code>cls(...)</code> ist dasselbe wie <code>Plant(...)</code> – aber nicht fest verdrahtet: Ruft eine Kindklasse die Methode auf, ist <code>cls</code> die Kindklasse. Typische Namen solcher Fabriken: <code>from_string</code>, <code>from_dict</code>, <code>empty</code>.</p>
+      <figure class="code" data-lang="python">
+<pre><code>class Plant:
+    ...
+    @classmethod
+    def from_string(cls, text: str) -&gt; "Plant":
+        name, height, age = text.split(",")
+        return cls(name, float(height), int(age))
+
+
+rose = Plant.from_string("Rose,25,30")</code></pre>
+      </figure>
+      <p>Der Rückgabetyp steht in Anführungszeichen (<code>"Plant"</code>), weil die Klasse beim Lesen dieser Zeile noch nicht fertig definiert ist. Ab Python 3.11 gibt es dafür auch <code>typing.Self</code>.</p>
+      <aside class="note falle"><b>Falle</b>
+        <p>Weil <code>cls</code> die aufrufende Klasse ist, muss der Aufruf <code>cls("Unknown plant", 0.0, 0)</code> auch für sie passen. <code>Seed.empty_object()</code> scheitert deshalb (ausprobiert): <code>TypeError: Seed.__init__() missing 1 required positional argument: 'color'</code>. Entweder Kindklassen bekommen Standardwerte (<code>color: str = "none"</code>), oder die Fabrik wird in der Kindklasse überschrieben.</p>
+      </aside>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <ul>
+          <li><code>is_older</code> lässt sich auf eine Zeile kürzen, weil der Vergleich selbst schon ein <code>bool</code> ist: <code>return days &gt; 365</code>. Das <code>if … return True else return False</code> ist ein typisches Muster, das man aus C mitbringt.</li>
+          <li><code>is_older</code> wird im <code>__main__</code>-Block nie aufgerufen – die Methode existiert, wird aber nicht vorgeführt. Ein <code>print(Plant.is_older(400))</code> im Test zeigt, dass sie funktioniert.</li>
+          <li>Pluspunkt: Ab ex4 hat jede Methode Type Hints, und mypy <code>--strict</code> findet in ex4, ex5 und ex6 nichts. ex1–ex3 haben noch keine Hints (strict meldet dort <code>Call to untyped function</code>).</li>
+        </ul>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Braucht die Methode das Objekt? → normal (<code>self</code>). Braucht sie die Klasse, z. B. um ein Objekt zu bauen? → <code>@classmethod</code> (<code>cls</code>). Braucht sie keins von beiden? → <code>@staticmethod</code>.</p>
+      </aside>
+    </section>
+
+    <section class="fehler" id="fallen">
+      <span class="kicker">Häufige Fehler und Fallen</span>
+      <h2>Darauf achten</h2>
+      <ol>
+        <li><b>self vergessen</b>In der Parameterliste (<code>def show():</code>) → <code>TypeError … takes 0 positional arguments but 1 was given</code>. Im Körper (<code>name</code> statt <code>self.name</code>) → <code>NameError</code> oder eine lokale Variable, die sofort wieder weg ist.</li>
+        <li><b>Klammern beim Aufruf vergessen</b><code>rose.show</code> ohne <code>()</code> ruft nichts auf, es ist nur das Methoden-Objekt. Keine Fehlermeldung, keine Ausgabe.</li>
+        <li><b>Attribut überdeckt Methode</b><code>self.age = 30</code> und eine Methode <code>age()</code> → <code>rose.age()</code> wirft <code>TypeError: 'int' object is not callable</code>.</li>
+        <li><b>super().__init__ vergessen</b>Die Eltern-Attribute fehlen. Der Fehler kommt erst später als <code>AttributeError</code>.</li>
+        <li><b>Kein __main__-Block</b>Testcode auf oberster Ebene läuft bei jedem <code>import</code> mit.</li>
+        <li><b>_attr von außen</b><code>obj._stats</code> außerhalb der Klasse umgeht die Kapselung. Lieber eine öffentliche Methode anbieten.</li>
+        <li><b>Validierung nur im Setter</b>Prüft der Konstruktor anders (oder gar nicht), können ungültige Objekte entstehen. Im <code>__init__</code> den Setter benutzen.</li>
+        <li><b>Float-Ausgabe</b><code>27.400000000000002cm</code> – mit <code>round(x, 1)</code> oder <code>f"{x:.1f}"</code> runden.</li>
+        <li><b>cls-Fabrik in Kindklassen</b><code>cls(...)</code> muss zur Signatur der aufrufenden Kindklasse passen.</li>
+      </ol>
+    </section>
+
+    <section class="spick" id="spickzettel">
+      <span class="kicker">Zum Nachschlagen</span>
+      <h2>Spickzettel</h2>
+      <div class="card tscroll"><table>
+        <thead><tr><th>Syntax</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>class Plant:</td><td>Klasse definieren</td></tr>
+          <tr><td>def __init__(self, …) -&gt; None:</td><td>Konstruktor, füllt das neue Objekt</td></tr>
+          <tr><td>self.x = x</td><td>Attribut am Objekt anlegen/ändern</td></tr>
+          <tr><td>p = Plant("Rose", 25, 30)</td><td>Objekt erzeugen</td></tr>
+          <tr><td>p.show()</td><td>Methode aufrufen (= <code>Plant.show(p)</code>)</td></tr>
+          <tr><td>self._x</td><td>geschütztes Attribut (Konvention)</td></tr>
+          <tr><td>@property / @x.setter</td><td>Getter/Setter, die wie ein Attribut aussehen</td></tr>
+          <tr><td>class Flower(Plant):</td><td>Flower erbt von Plant</td></tr>
+          <tr><td>super().__init__(…)</td><td>Konstruktor der Elternklasse aufrufen</td></tr>
+          <tr><td>super().show()</td><td>Eltern-Version einer überschriebenen Methode</td></tr>
+          <tr><td>isinstance(p, Plant)</td><td>Ist <code>p</code> eine Plant (oder Kind davon)?</td></tr>
+          <tr><td>@staticmethod</td><td>Methode ohne <code>self</code>/<code>cls</code></td></tr>
+          <tr><td>@classmethod def f(cls, …)</td><td>Methode bekommt die Klasse, z. B. für Fabriken</td></tr>
+          <tr><td>class A: class B:</td><td>verschachtelte Klasse, erreichbar als <code>A.B</code></td></tr>
+          <tr><td>if __name__ == "__main__":</td><td>nur beim direkten Start ausführen</td></tr>
+          <tr><td>[Plant(*d) for d in data]</td><td>Liste von Objekten erzeugen</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <nav class="pager" aria-label="Kapitel"></nav>
+  </article>
+</div>
+
+<footer><div class="wrap"><span>Lernbuch · Berke Alca · 42 Heilbronn</span><a href="./">Alle Kapitel</a></div></footer>
+<script src="lernbuch.js"></script>
+</body>
+</html>

@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>python02 – Lernbuch</title>
+<meta name="description" content="Lernbuch von Berke Alca: Fehlerbehandlung in Python mit try, except, raise, finally und eigenen Fehlerklassen.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="lernbuch.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="../">Berke Alca</a>
+    <span class="crumb">/ <a href="./">Lernbuch</a> / python02</span>
+    <span class="sp"></span>
+    <button class="tb" id="theme" type="button" aria-label="Hell / Dunkel"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="display:block"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="progress"></div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="Inhalt"><span class="kicker">Inhalt</span><ol></ol></nav>
+
+  <article class="kapitel" data-kapitel="python02">
+    <header class="khead">
+      <span class="kicker">Kapitel 07 · Python</span>
+      <h1>python02</h1>
+      <p class="lead">Fehlerbehandlung. Ein Programm, das bei der ersten falschen Eingabe abstürzt, ist nicht fertig. In diesem Modul lernst du, Fehler abzufangen, selbst auszulösen und eigene Fehlerarten zu bauen.</p>
+      <ul class="facts">
+        <li>Sprache <b>Python 3.10+</b></li>
+        <li>Übungen <b>ex0 – ex4</b></li>
+        <li>Thema <b>Exceptions</b></li>
+        <li class="ok">✅ bestanden</li>
+      </ul>
+    </header>
+
+    <details class="toc-m"><summary>Inhalt</summary><ol></ol></details>
+
+    <section class="glance">
+      <span class="kicker">Auf einen Blick</span>
+      <h2>Worum es im Subject geht</h2>
+      <p>Wieder ein Garten-Szenario: Temperaturen prüfen, Pflanzen gießen, Wassertanks überwachen. Dabei geht ständig etwas schief, zum Beispiel ein Text statt einer Zahl, eine Datei, die es nicht gibt, oder eine Division durch null. Jede Übung zeigt einen Baustein, um damit sauber umzugehen.</p>
+      <ul>
+        <li>Was eine Exception ist und warum Python sie statt Rückgabewerten wie <code>-1</code> nutzt</li>
+        <li>Fehler mit <code>try</code> / <code>except</code> abfangen, damit das Programm weiterläuft</li>
+        <li>Selbst Fehler auslösen mit <code>raise</code>, wenn ein Wert keinen Sinn ergibt</li>
+        <li>Die wichtigsten eingebauten Fehlertypen erkennen und gezielt abfangen</li>
+        <li>Eigene Fehlerklassen bauen, die voneinander erben</li>
+        <li>Mit <code>finally</code> Aufräum-Code schreiben, der immer läuft</li>
+      </ul>
+      <p class="src">Grundlage: meine Lösungen in <a href="https://github.com/berke-alca/CoreCurriculum/tree/main/python02" target="_blank" rel="noopener">CoreCurriculum/python02</a> und das Subject des Moduls.</p>
+    </section>
+
+    <!-- 7.1 -->
+    <section class="topic" id="exception">
+      <h2><span class="num">7.1</span> Was ist eine Exception?</h2>
+      <p>Eine <b>Exception</b> (Ausnahme) ist ein Objekt, das Python erzeugt, wenn etwas nicht klappt. Python „wirft“ dieses Objekt. Wenn niemand es auffängt, bricht das Programm ab und zeigt einen <b>Traceback</b>: welcher Fehler, mit welcher Nachricht, in welcher Zeile.</p>
+      <figure class="code" data-lang="python">
+<pre><code>temp = int("abc")
+print("Diese Zeile wird nie erreicht")</code></pre>
+      </figure>
+      <div class="out">Traceback (most recent call last):
+  File "test.py", line 1, in &lt;module&gt;
+    temp = int("abc")
+ValueError: invalid literal for int() with base 10: 'abc'</div>
+      <p>Lies einen Traceback von <b>unten nach oben</b>: Die letzte Zeile sagt dir den Fehlertyp (<code>ValueError</code>) und die Nachricht. Darüber steht, wo es passiert ist.</p>
+      <h3>Was passiert beim Werfen?</h3>
+      <p>Sobald eine Exception geworfen wird, springt Python sofort aus der aktuellen Zeile heraus. Es läuft die Aufrufkette rückwärts (von der Funktion zu der, die sie aufgerufen hat, und so weiter), bis es einen passenden <code>except</code>-Block findet. Findet es keinen, endet das Programm.</p>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>In C meldet eine Funktion Fehler über den Rückgabewert: <code>malloc</code> gibt <code>NULL</code> zurück, <code>read</code> gibt <code>-1</code> zurück. Du musstest nach <i>jedem</i> Aufruf selbst prüfen. Vergisst du das, läuft das Programm mit kaputten Daten weiter.</p>
+        <p>In Python ist es umgekehrt: Ein Fehler kann nicht aus Versehen übersehen werden. Entweder du fängst ihn bewusst ab, oder das Programm stoppt laut.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Exception = Fehler-Objekt, das nach oben „durchfällt“, bis es jemand fängt. Niemand fängt es → Programm stoppt mit Traceback.</p>
+      </aside>
+    </section>
+
+    <!-- 7.2 -->
+    <section class="topic" id="try-except">
+      <h2><span class="num">7.2</span> try / except</h2>
+      <p>Code, der schiefgehen <i>kann</i>, kommt in einen <code>try</code>-Block. Direkt darunter steht im <code>except</code>-Block, was im Fehlerfall passieren soll. Läuft im <code>try</code> alles glatt, wird <code>except</code> übersprungen.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python02/ex0/ft_first_exception.py" data-lines="1-14">
+<pre><code>def input_temperature(temp_str) -> int:
+    return int(temp_str)
+
+
+def test_temperature() -> int:
+    print("=== Garden Temperature ===\n")
+    data = "25"
+    print(f"Input data is '{data}'")
+    try:
+        value = input_temperature(data)
+        print(f"Temperature is now {value}°C\n")
+        return value
+    except ValueError as error:
+        print(f"Caught input_temperature error: {error}\n")</code></pre>
+        <figcaption><b>ex0:</b> <code>int()</code> wirft einen <code>ValueError</code>, wenn der Text keine Zahl ist. Der wird hier abgefangen und als Meldung ausgegeben, statt das Programm zu beenden.</figcaption>
+      </figure>
+      <h3>So läuft das Schritt für Schritt</h3>
+      <ol>
+        <li>Python führt den <code>try</code>-Block Zeile für Zeile aus.</li>
+        <li>Wirft eine Zeile einen Fehler, wird der Rest des <code>try</code>-Blocks <b>übersprungen</b>.</li>
+        <li>Python prüft die <code>except</code>-Blöcke von oben nach unten: Passt der Fehlertyp?</li>
+        <li>Passt einer, läuft dieser Block. Danach geht es <b>nach</b> dem ganzen try/except weiter.</li>
+        <li>Passt keiner, fliegt der Fehler weiter nach oben.</li>
+      </ol>
+      <h3><code>as error</code>: an den Fehler rankommen</h3>
+      <p>Mit <code>except ValueError as error</code> bekommst du das Fehler-Objekt in die Variable <code>error</code>. <code>print(error)</code> oder <code>f"{error}"</code> zeigt seine Nachricht, z. B. <code>invalid literal for int() with base 10: 'abc'</code>. Den Typ bekommst du mit <code>type(error).__name__</code>.</p>
+      <h3>Der optionale <code>else</code>-Block</h3>
+      <p>Code, der nur laufen soll, <i>wenn kein Fehler kam</i>, gehört eigentlich in <code>else</code>, nicht ans Ende von <code>try</code>. So fängst du nicht aus Versehen Fehler aus Zeilen ab, die gar nicht gemeint waren.</p>
+      <figure class="code" data-lang="python">
+<pre><code>try:
+    value = int(data)          # nur das hier kann den ValueError werfen
+except ValueError as error:
+    print(f"Error: {error}")
+else:
+    print(f"Temperature is now {value}°C")   # läuft nur ohne Fehler</code></pre>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>In ex0 steht <code>return value</code> im ersten <code>try</code>. Weil <code>"25"</code> klappt, verlässt die Funktion sich dort schon – der zweite Test mit <code>"abc"</code> und die Zeile „All tests completed“ werden nie erreicht.</p>
+        <p>Besser: Kein <code>return</code> mitten in den Tests, oder die Tests in einer Schleife über <code>["25", "abc"]</code> laufen lassen.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>In <code>try</code> nur die Zeile(n), die wirklich fehlschlagen können. Fange nur den Fehlertyp ab, den du erwartest und sinnvoll behandeln kannst.</p>
+      </aside>
+    </section>
+
+    <!-- 7.3 -->
+    <section class="topic" id="raise">
+      <h2><span class="num">7.3</span> raise: Fehler selbst auslösen</h2>
+      <p>Manchmal ist ein Wert technisch gültig, aber fachlich Unsinn: <code>int("100")</code> klappt, aber 100 °C überlebt keine Pflanze. Dann löst du selbst einen Fehler aus – mit <code>raise</code> und einer klaren Nachricht.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python02/ex1/ft_raise_exception.py" data-lines="1-7">
+<pre><code>def input_temperature(temp_str: None) -> int:
+    value1: int = int(temp_str)
+    if value1 > 40 or value1 < 0:
+        raise ValueError(f"{value1}°C is too hot for plants (max 40°C)")
+    if value1 < 0:
+        raise ValueError(f"{value1}°C is too cold for plants (min 0°C)")
+    return value1</code></pre>
+        <figcaption><b>ex1:</b> Die Funktion prüft den Bereich 0–40 °C und wirft einen <code>ValueError</code> mit passender Meldung. Der Aufrufer fängt ihn genauso ab wie den Fehler von <code>int()</code>.</figcaption>
+      </figure>
+      <p>Wichtig: Die Funktion entscheidet <b>nicht</b>, was dann passiert (ausgeben, neu fragen, abbrechen). Sie meldet nur „dieser Wert geht nicht“. Was damit passiert, entscheidet der Code, der sie aufruft. Diese Trennung macht Funktionen wiederverwendbar.</p>
+      <h3>Welchen Typ werfen?</h3>
+      <ul>
+        <li><code>ValueError</code>: der Typ stimmt, aber der Wert ist ungültig (z. B. Temperatur 100)</li>
+        <li><code>TypeError</code>: falscher Typ (z. B. Liste statt Zahl)</li>
+        <li>eigene Klasse (siehe 7.5), wenn es ein Fehler aus deinem Fachgebiet ist</li>
+      </ul>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Die erste Bedingung <code>value1 &gt; 40 or value1 &lt; 0</code> fängt auch die Kälte ab. Bei <code>-50</code> kommt deshalb „too hot“, und das zweite <code>if</code> wird nie erreicht. Richtig wäre nur <code>if value1 &gt; 40:</code> im ersten Fall.</p>
+        <p>Außerdem: Der Typ-Hinweis <code>temp_str: None</code> müsste <code>temp_str: str</code> sein. mypy würde das melden.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>raise FehlerTyp("Nachricht")</code> beendet die Funktion sofort, genau wie ein <code>return</code> – nur dass der Aufrufer einen Fehler statt eines Werts bekommt.</p>
+      </aside>
+    </section>
+
+    <!-- 7.4 -->
+    <section class="topic" id="fehlertypen">
+      <h2><span class="num">7.4</span> Die wichtigsten Fehlertypen</h2>
+      <p>Python hat viele eingebaute Fehlerklassen. Diese vier kommen in ex2 vor und begegnen dir ständig:</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Typ</th><th>Wann?</th><th>Auslöser in ex2</th></tr></thead>
+        <tbody>
+          <tr><td><code>ValueError</code></td><td>Richtiger Typ, falscher Wert</td><td><code>int("abc")</code></td></tr>
+          <tr><td><code>ZeroDivisionError</code></td><td>Teilen durch null</td><td><code>40 / 0</code></td></tr>
+          <tr><td><code>FileNotFoundError</code></td><td>Datei existiert nicht</td><td><code>open("/non/existent/file")</code></td></tr>
+          <tr><td><code>TypeError</code></td><td>Operation passt nicht zum Typ</td><td><code>"hello" + 2</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Weitere, die du kennen solltest: <code>KeyError</code> (Schlüssel fehlt im Dictionary), <code>IndexError</code> (Index außerhalb der Liste), <code>AttributeError</code> (Objekt hat das Attribut nicht), <code>PermissionError</code> (keine Rechte für die Datei).</p>
+      <h3>Mehrere except-Blöcke</h3>
+      <figure class="code" data-lang="python" data-mine data-file="python02/ex2/ft_different_errors.py" data-lines="20-36">
+<pre><code>        try:
+            print(f"Testing operation {data}...")
+            garden_operations(data)
+            print("Operation completed successfully\n")
+            data += 1
+        except ValueError as error:
+            print(f"Caught ValueError: {error}\n")
+            data += 1
+        except ZeroDivisionError as error:
+            print(f"Caught ZeroDivisionError: {error}\n")
+            data += 1
+        except FileNotFoundError as error:
+            print(f"Caught FileNotFoundError: {error}\n")
+            data += 1
+        except TypeError as error:
+            print(f"Caught TypeErorr: {error}\n")
+            data += 1</code></pre>
+        <figcaption><b>ex2:</b> Jeder Fehlertyp bekommt seinen eigenen Block. Python nimmt den <b>ersten</b>, der passt.</figcaption>
+      </figure>
+      <h3>Mehrere Typen in einem Block</h3>
+      <p>Willst du verschiedene Fehler gleich behandeln, schreib sie als Tupel:</p>
+      <figure class="code" data-lang="python">
+<pre><code>except (ValueError, TypeError) as error:
+    print(f"Caught {type(error).__name__}: {error}")</code></pre>
+      </figure>
+      <h3>Die Reihenfolge zählt</h3>
+      <p>Fehlerklassen bilden einen Stammbaum. <code>FileNotFoundError</code> ist ein Kind von <code>OSError</code>, und alle stammen von <code>Exception</code> ab. Ein <code>except</code> fängt auch alle Kinder seiner Klasse. Steht <code>except Exception</code> oben, kommt kein Fehler mehr bei den spezielleren Blöcken darunter an. Also: <b>spezifisch zuerst, allgemein zuletzt.</b></p>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <ul>
+          <li>Am Ende steht ein zweites <code>except ValueError</code>. Das wird nie erreicht, weil der erste <code>ValueError</code>-Block schon alles fängt.</li>
+          <li><code>data += 1</code> steht in jedem Block. Mit einer <code>for data in range(5):</code>-Schleife braucht es das gar nicht – oder es gehört in <code>finally</code> (siehe 7.6).</li>
+          <li>In <code>garden_operations</code> wären <code>elif</code> statt mehrerer <code>if</code> klarer: Nur ein Fall soll greifen.</li>
+          <li>Kleiner Tippfehler in der Ausgabe: „TypeErorr“.</li>
+        </ul>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Ein <code>except</code> fängt seine Klasse <b>und alle Unterklassen</b>. Deshalb spezielle Fehler zuerst.</p>
+      </aside>
+    </section>
+
+    <!-- 7.5 -->
+    <section class="topic" id="eigene-fehler">
+      <h2><span class="num">7.5</span> Eigene Fehlerklassen</h2>
+      <p>Eine eigene Exception ist einfach eine Klasse, die von <code>Exception</code> erbt. Hier kommt python01 zurück: Vererbung. Du baust dir einen kleinen Stammbaum für die Fehler aus deinem Programm.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python02/ex3/ft_custom_errors.py" data-lines="2-14">
+<pre><code>class GardenError(Exception):
+    def __init__(self, message: str = "Unknown garden error") -> None:
+        super().__init__(message)
+
+
+class PlantError(GardenError):
+    def __init__(self, message: str = "Unknown plant error") -> None:
+        super().__init__(message)
+
+
+class WaterError(GardenError):
+    def __init__(self, message: str = "Unknown water error") -> None:
+        super().__init__(message)</code></pre>
+        <figcaption><b>ex3:</b> <code>GardenError</code> ist die Basis, <code>PlantError</code> und <code>WaterError</code> sind speziellere Fehler. <code>super().__init__(message)</code> gibt die Nachricht an <code>Exception</code> weiter, damit <code>print(e)</code> sie anzeigt.</figcaption>
+      </figure>
+      <p>Der Stammbaum sieht so aus:</p>
+      <figure class="code" data-lang="python">
+<pre><code>Exception
+└── GardenError
+    ├── PlantError
+    └── WaterError</code></pre>
+      </figure>
+      <h3>Warum lohnt sich das?</h3>
+      <p>Du kannst jetzt wählen, wie genau du fängst:</p>
+      <figure class="code" data-lang="python" data-mine data-file="python02/ex3/ft_custom_errors.py" data-lines="33-42">
+<pre><code>def test_all_garden_errors() -> None:
+    print("Testing catching all garden errors...")
+    try:
+        raise PlantError("The tomato plant is wilting!")
+    except GardenError as e:
+        print(f"Caught GardenError: {e}")
+    try:
+        raise WaterError("Not enough water in the tank!")
+    except GardenError as e:
+        print(f"Caught GardenError: {e}")</code></pre>
+        <figcaption>Ein <code>except GardenError</code> fängt beide Kinder. Wer es genauer braucht, fängt nur <code>WaterError</code>.</figcaption>
+      </figure>
+      <ul>
+        <li><b>Lesbarkeit:</b> <code>except WaterError</code> sagt sofort, worum es geht. <code>except ValueError</code> könnte alles sein.</li>
+        <li><b>Gezielt fangen:</b> Deine Garten-Fehler mischen sich nicht mit Python-eigenen Fehlern.</li>
+        <li><b>Gruppen:</b> Ein Block für alle Garten-Fehler, ohne jeden einzeln aufzuzählen.</li>
+      </ul>
+      <aside class="note bruecke"><b>Verbindung zu python01</b>
+        <p>Das ist genau die Vererbung aus <a href="python01.html">python01</a> (<code>Flower(Plant)</code>, <code>super().__init__()</code>). Ein <code>PlantError</code> „ist ein“ <code>GardenError</code>, so wie eine <code>Flower</code> eine <code>Plant</code> ist.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Eigene Fehler immer von <code>Exception</code> erben lassen (nicht von <code>BaseException</code>). Klassenname endet nach Konvention auf <code>Error</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 7.6 -->
+    <section class="topic" id="finally">
+      <h2><span class="num">7.6</span> finally: Code, der immer läuft</h2>
+      <p>Der <code>finally</code>-Block läuft <b>immer</b> am Ende: wenn alles klappt, wenn ein Fehler gefangen wurde, wenn ein Fehler weiterfliegt und sogar nach einem <code>return</code>. Er ist für Aufräumarbeiten da: Datei schließen, Wasserhahn zudrehen, Verbindung trennen.</p>
+      <p>So sieht ein vollständiger Block mit allen vier Teilen aus:</p>
+      <figure class="code" data-lang="python">
+<pre><code>def water_plants(plants: list[str]) -> None:
+    print("Opening watering system")
+    try:
+        for plant in plants:
+            water_plant(plant)          # kann PlantError werfen
+    except PlantError as e:
+        print(f"Error: {e}")            # nur bei Fehler
+    else:
+        print("All plants watered")     # nur ohne Fehler
+    finally:
+        print("Closing watering system")  # IMMER
+
+
+water_plants(["Rose", "tomato"])</code></pre>
+      </figure>
+      <div class="out">Opening watering system
+Watering Rose: [OK]
+Error: Invalid plant name to water: tomato
+Closing watering system</div>
+      <p>Die Funktion <code>water_plant</code> stammt aus meinem ex4:</p>
+      <figure class="code" data-lang="python" data-mine data-file="python02/ex4/ft_finally_block.py" data-lines="11-15">
+<pre><code>def water_plant(plant_name: str) -> None:
+    if plant_name != plant_name.capitalize():
+        raise PlantError(f"Invalid plant name to water: {plant_name}")
+    else:
+        print(f"Watering {plant_name}: [OK]")</code></pre>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>In meiner ex4 fehlt der <code>finally</code>-Block noch, und der Test steht ohne <code>if __name__ == "__main__":</code> direkt in der Datei. Die Datei heißt aber <code>ft_finally_block.py</code> – genau das ist der Kern der Übung. Das Beispiel oben zeigt, wie es vollständig aussieht.</p>
+      </aside>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>In C musstest du bei jedem Fehlerausgang selbst <code>free()</code> und <code>close()</code> aufrufen, sonst gab es Leaks (siehe <a href="get_next_line.html">get_next_line</a>). <code>finally</code> nimmt dir das ab: ein Ort fürs Aufräumen, egal welcher Weg.</p>
+        <p>Für Dateien gibt es in Python noch etwas Bequemeres: <code>with open(...) as f:</code> schließt die Datei automatisch.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>try</code> → versuchen · <code>except</code> → bei Fehler · <code>else</code> → ohne Fehler · <code>finally</code> → immer.</p>
+      </aside>
+    </section>
+
+    <!-- 7.7 -->
+    <section class="topic" id="praxis">
+      <h2><span class="num">7.7</span> Gute Praxis</h2>
+      <h3>Nie ein nacktes <code>except:</code></h3>
+      <p><code>except:</code> ohne Typ fängt wirklich <i>alles</i> – auch Tippfehler im eigenen Code (<code>NameError</code>) und sogar Strg+C (<code>KeyboardInterrupt</code>). Fehler verschwinden dann still, und du suchst ewig. Fang immer einen konkreten Typ, im Notfall <code>Exception</code>.</p>
+      <h3>Fehler weiterreichen</h3>
+      <p>Ein einzelnes <code>raise</code> im <code>except</code>-Block wirft den gerade gefangenen Fehler weiter. Praktisch, wenn du etwas protokollieren, aber nicht selbst entscheiden willst:</p>
+      <figure class="code" data-lang="python">
+<pre><code>try:
+    check_tank(level)
+except WaterError:
+    print("Tank check failed, passing it on")
+    raise</code></pre>
+      </figure>
+      <p>Willst du einen Fehler in einen eigenen „übersetzen“, ohne die Ursache zu verlieren, nimm <code>from</code>:</p>
+      <figure class="code" data-lang="python">
+<pre><code>try:
+    value = int(text)
+except ValueError as e:
+    raise PlantError(f"Invalid height: {text}") from e</code></pre>
+      </figure>
+      <h3>Erst machen, dann fragen</h3>
+      <p>In Python ist es üblich, es einfach zu versuchen und den Fehler zu fangen (<i>„Easier to Ask Forgiveness than Permission“</i>), statt vorher alles zu prüfen. Beispiel: <code>int(text)</code> versuchen ist sauberer als vorher selbst zu testen, ob jeder Buchstabe eine Ziffer ist.</p>
+      <aside class="note merke"><b>Merke</b>
+        <p>Fang nur, was du sinnvoll behandeln kannst. Alles andere soll laut abstürzen – dann siehst du es sofort.</p>
+      </aside>
+    </section>
+
+    <section class="fehler" id="fallen">
+      <span class="kicker">Häufige Fehler und Fallen</span>
+      <h2>Darauf achten</h2>
+      <ol>
+        <li><b>Zu viel Code im try</b>Fängst du einen Fehler aus einer Zeile ab, die du gar nicht meintest, versteckst du echte Bugs. Nur die riskante Zeile in <code>try</code>, der Rest in <code>else</code>.</li>
+        <li><b>return mitten im Test</b>Ein <code>return</code> im <code>try</code> beendet die ganze Funktion. Alles danach läuft nicht mehr (siehe ex0).</li>
+        <li><b>Allgemeines except zuerst</b><code>except Exception</code> über <code>except ValueError</code> → der spezielle Block wird nie erreicht.</li>
+        <li><b>Bedingungen, die sich überschneiden</b><code>if x &gt; 40 or x &lt; 0</code> und danach <code>if x &lt; 0</code> → der zweite Fall ist tot. Jede Bedingung nur für ihren Fall.</li>
+        <li><b>Nacktes except:</b>Fängt auch Tippfehler und Strg+C. Immer einen Typ angeben.</li>
+        <li><b>super().__init__ vergessen</b>Ohne <code>super().__init__(message)</code> in der eigenen Fehlerklasse ist <code>str(e)</code> leer.</li>
+        <li><b>Fehler still schlucken</b><code>except ValueError: pass</code> lässt den Fehler spurlos verschwinden. Wenigstens eine Meldung ausgeben.</li>
+      </ol>
+    </section>
+
+    <section class="spick" id="spickzettel">
+      <span class="kicker">Zum Nachschlagen</span>
+      <h2>Spickzettel</h2>
+      <div class="card tscroll"><table>
+        <thead><tr><th>Syntax</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>try:</td><td>Code, der fehlschlagen kann</td></tr>
+          <tr><td>except T as e:</td><td>Fängt Fehler vom Typ <code>T</code> (und Unterklassen), Objekt in <code>e</code></td></tr>
+          <tr><td>except (A, B):</td><td>Fängt mehrere Typen in einem Block</td></tr>
+          <tr><td>else:</td><td>Läuft nur, wenn im try kein Fehler kam</td></tr>
+          <tr><td>finally:</td><td>Läuft immer, zum Aufräumen</td></tr>
+          <tr><td>raise T("msg")</td><td>Fehler selbst auslösen</td></tr>
+          <tr><td>raise</td><td>Gefangenen Fehler weiterwerfen (nur im except)</td></tr>
+          <tr><td>raise T() from e</td><td>Neuen Fehler werfen, Ursache <code>e</code> merken</td></tr>
+          <tr><td>class XError(Exception)</td><td>Eigene Fehlerklasse</td></tr>
+          <tr><td>str(e)</td><td>Nachricht des Fehlers</td></tr>
+          <tr><td>type(e).__name__</td><td>Name des Fehlertyps, z. B. <code>"ValueError"</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <nav class="pager" aria-label="Kapitel"></nav>
+  </article>
+</div>
+
+<footer><div class="wrap"><span>Lernbuch · Berke Alca · 42 Heilbronn</span><a href="./">Alle Kapitel</a></div></footer>
+<script src="lernbuch.js"></script>
+</body>
+</html>

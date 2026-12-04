@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>python00 – Lernbuch</title>
+<meta name="description" content="Lernbuch von Berke Alca: Die ersten Schritte in Python nach C – Funktionen, input(), f-Strings, Rechnen, Bedingungen, Schleifen, Rekursion, Type Hints und flake8.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="lernbuch.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="../">Berke Alca</a>
+    <span class="crumb">/ <a href="./">Lernbuch</a> / python00</span>
+    <span class="sp"></span>
+    <button class="tb" id="theme" type="button" aria-label="Hell / Dunkel"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="display:block"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="progress"></div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="Inhalt"><span class="kicker">Inhalt</span><ol></ol></nav>
+
+  <article class="kapitel" data-kapitel="python00">
+    <header class="khead">
+      <span class="kicker">Kapitel 05 · Python</span>
+      <h1>python00</h1>
+      <p class="lead">Der Umstieg von C auf Python. Kein Compiler, keine geschweiften Klammern, keine Typen vor den Variablen. In acht kleinen Garten-Übungen lernst du die Grundbausteine: Funktionen, Eingabe, Rechnen, Bedingungen, Schleifen und Rekursion – und wie flake8 und mypy deinen Code prüfen.</p>
+      <ul class="facts">
+        <li>Sprache <b>Python 3.10+</b></li>
+        <li>Übungen <b>ex0 – ex7</b></li>
+        <li>Linter <b>flake8</b></li>
+        <li>Typprüfung <b>mypy</b> (ex7)</li>
+        <li class="ok">✅ bestanden</li>
+      </ul>
+    </header>
+
+    <details class="toc-m"><summary>Inhalt</summary><ol></ol></details>
+
+    <section class="glance">
+      <span class="kicker">Auf einen Blick</span>
+      <h2>Worum es im Subject geht</h2>
+      <p>Ein Gemeinschaftsgarten: Begrüßung ausgeben, den Namen des Gartens einlesen, Beetflächen berechnen, Ernten zusammenzählen, Tage bis zur Ernte herunterzählen, Saatgut auflisten. Jede Übung ist <b>eine Datei mit genau einer Funktion</b>, die importiert und von außen getestet wird. Der Code muss <b>flake8</b> bestehen, und in ex7 kommen <b>Type Hints</b> dazu, die mit <b>mypy</b> geprüft werden.</p>
+      <ul>
+        <li>Wie Python ein Programm ausführt und was sich gegenüber C ändert</li>
+        <li>Funktionen mit <code>def</code> schreiben und mit <code>print()</code> ausgeben</li>
+        <li>Eingaben mit <code>input()</code> lesen und mit <code>int()</code> in Zahlen umwandeln</li>
+        <li>Texte bequem mit f-Strings zusammensetzen</li>
+        <li>Rechnen: <code>/</code>, <code>//</code>, <code>%</code>, <code>**</code> und die Tücken von <code>float</code></li>
+        <li>Entscheidungen mit <code>if</code> / <code>elif</code> / <code>else</code></li>
+        <li>Schleifen mit <code>while</code> und <code>for</code>, Rekursion mit Hilfsfunktion</li>
+        <li>Type Hints, String-Methoden, flake8 und mypy</li>
+      </ul>
+      <p class="src">Grundlage: meine Lösungen in <a href="https://github.com/berke-alca/CoreCurriculum/tree/main/python00" target="_blank" rel="noopener">CoreCurriculum/python00</a> und das Subject des Moduls.</p>
+    </section>
+
+    <!-- 5.1 -->
+    <section class="topic" id="von-c-zu-python">
+      <h2><span class="num">5.1</span> Von C zu Python: das erste Programm</h2>
+      <p>Python ist eine <b>interpretierte</b> Sprache. Es gibt keinen Schritt „erst kompilieren, dann ausführen“. Du startest <code>python3 datei.py</code>, und der Interpreter liest die Datei <b>von oben nach unten</b> und führt jede Anweisung sofort aus. Fehler wie ein falscher Typ fallen deshalb erst auf, wenn die betroffene Zeile wirklich läuft.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python00/ex0/ft_hello_garden.py" data-lines="1-5">
+<pre><code>def ft_hello_garden():
+    print("Hello, Garden Community!")
+
+
+ft_hello_garden()</code></pre>
+        <figcaption><b>ex0:</b> Eine Funktion definieren (Zeile 1–2) und sie aufrufen (Zeile 5). Mehr braucht ein Python-Programm nicht – kein <code>#include</code>, kein <code>main</code>, kein <code>return 0</code>.</figcaption>
+      </figure>
+      <div class="out">Hello, Garden Community!</div>
+      <h3>Funktionen mit <code>def</code></h3>
+      <p><code>def name(parameter):</code> leitet eine Funktion ein. Der Doppelpunkt am Ende ist Pflicht. Alles, was darunter <b>eingerückt</b> ist, gehört zum Funktionskörper. Die Funktion läuft erst, wenn du sie aufrufst: <code>ft_hello_garden()</code> – die Klammern sind der Aufruf. Ohne Klammern ist <code>ft_hello_garden</code> nur der Name des Funktions-Objekts.</p>
+      <p>Hat eine Funktion kein <code>return</code>, gibt sie automatisch <code>None</code> zurück (Pythons „nichts“, ähnlich wie <code>void</code>, aber ein echter Wert).</p>
+      <h3>Einrückung ist Syntax</h3>
+      <p>In C bestimmen <code>{ }</code> die Blöcke, die Einrückung ist nur für Menschen. In Python <b>ist</b> die Einrückung der Block. Nimm immer 4 Leerzeichen pro Ebene (PEP 8), niemals Tabs und Leerzeichen gemischt. Falsch eingerückter Code ist kein Stilproblem, sondern ein <code>IndentationError</code>.</p>
+      <figure class="code" data-lang="python">
+<pre><code>def greet():
+print("Hallo")      # IndentationError: expected an indented block</code></pre>
+      </figure>
+      <h3><code>print()</code></h3>
+      <p><code>print()</code> nimmt beliebig viele Werte, wandelt sie in Text um, trennt sie mit einem Leerzeichen und hängt am Ende einen Zeilenumbruch an. Beides kannst du ändern:</p>
+      <figure class="code" data-lang="python">
+<pre><code>print("Tag", 3, "von", 7)          # Tag 3 von 7
+print("a", "b", "c", sep="-")      # a-b-c
+print("ohne Umbruch", end="")      # kein \n am Ende
+print()                            # nur eine leere Zeile</code></pre>
+      </figure>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>In C war <code>main</code> der Einstiegspunkt, und du hast mit <code>cc</code> ein Binary gebaut. In Python ist die Datei selbst das Programm. Statt <code>write(1, "...", n)</code> oder <code>ft_printf</code> (siehe <a href="ft_printf.html">ft_printf</a>) gibt es <code>print()</code>, das jeden Typ ohne Formatangabe wie <code>%d</code> oder <code>%s</code> ausgeben kann.</p>
+        <p>Und: kein Semikolon am Zeilenende. Eine Zeile = eine Anweisung.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>def</code> + Name + <code>()</code> + <code>:</code>, darunter 4 Leerzeichen eingerückt. Eine Funktion läuft erst beim Aufruf mit Klammern.</p>
+      </aside>
+    </section>
+
+    <!-- 5.2 -->
+    <section class="topic" id="variablen-input">
+      <h2><span class="num">5.2</span> Variablen, input() und Typumwandlung</h2>
+      <p>Eine Variable entsteht in Python durch die erste Zuweisung. Es gibt keine Deklaration wie <code>int length;</code>. Der Name zeigt auf ein Objekt, und dieses <b>Objekt</b> hat einen Typ – nicht die Variable. Darum darf derselbe Name später auf etwas ganz anderes zeigen (<b>dynamische Typisierung</b>).</p>
+      <figure class="code" data-lang="python">
+<pre><code>x = 5          # x zeigt auf ein int
+x = "fünf"     # jetzt auf einen str – erlaubt
+print(type(x)) # &lt;class 'str'&gt;</code></pre>
+      </figure>
+      <h3><code>input()</code> liefert immer einen String</h3>
+      <p><code>input("Text")</code> zeigt den Text als Eingabeaufforderung, wartet, bis der Nutzer Enter drückt, und gibt die getippte Zeile <b>ohne</b> das <code>\n</code> zurück – immer als <code>str</code>, auch wenn jemand <code>5</code> tippt. Zum Rechnen musst du umwandeln:</p>
+      <figure class="code" data-lang="python" data-mine data-file="python00/ex2/ft_plot_area.py" data-lines="1-7">
+<pre><code>def ft_plot_area():
+    a = input("Enter length: ")
+    length = int(a)
+    b = input("Enter width: ")
+    width = int(b)
+    sum = length * width
+    print(f"Plot area: {sum}")</code></pre>
+        <figcaption><b>ex2:</b> Erst den Text einlesen (<code>a</code>, <code>b</code>), dann mit <code>int()</code> in eine Zahl umwandeln. Ohne <code>int()</code> wäre <code>"5" * "3"</code> ein <code>TypeError</code>.</figcaption>
+      </figure>
+      <div class="out">Enter length: 5
+Enter width: 3
+Plot area: 15</div>
+      <p>In ex3 hast du die beiden Schritte direkt verschachtelt. Python wertet von innen nach außen aus: erst <code>input(...)</code>, dann <code>int(...)</code> auf das Ergebnis.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python00/ex3/ft_harvest_total.py" data-lines="2-4">
+<pre><code>    one = int(input("Day 1 harvest: "))
+    two = int(input("Day 2 harvest: "))
+    thr = int(input("Day 3 harvest: "))</code></pre>
+      </figure>
+      <h3>Die wichtigsten Umwandlungen</h3>
+      <div class="tscroll"><table>
+        <thead><tr><th>Aufruf</th><th>Ergebnis</th><th>Achtung</th></tr></thead>
+        <tbody>
+          <tr><td><code>int("42")</code></td><td><code>42</code></td><td>Leerzeichen am Rand sind ok: <code>int(" 42 ")</code></td></tr>
+          <tr><td><code>int("4.5")</code></td><td><code>ValueError</code></td><td>Kommazahl-Text geht nicht direkt in <code>int</code></td></tr>
+          <tr><td><code>int(4.9)</code></td><td><code>4</code></td><td>schneidet ab, rundet nicht</td></tr>
+          <tr><td><code>float("4.5")</code></td><td><code>4.5</code></td><td>Punkt, kein Komma</td></tr>
+          <tr><td><code>str(15)</code></td><td><code>"15"</code></td><td>Zahl → Text</td></tr>
+          <tr><td><code>int("abc")</code></td><td><code>ValueError</code></td><td>Programm stürzt ab (siehe <a href="python02.html">python02</a>)</td></tr>
+        </tbody>
+      </table></div>
+      <div class="out">Enter length: abc
+Traceback (most recent call last):
+  ...
+    length = int(a)
+             ^^^^^^
+ValueError: invalid literal for int() with base 10: 'abc'</div>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p><code>int()</code> ist dein <code>ft_atoi</code> aus <a href="libft.html">libft</a> – nur strenger: <code>ft_atoi("12abc")</code> gibt still 12 zurück, <code>int("12abc")</code> wirft einen Fehler. Und es gibt keinen Überlauf: Python-<code>int</code> wächst beliebig, <code>2**100</code> ist kein Problem.</p>
+      </aside>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>In ex2 und ex3 heißt das Ergebnis <code>sum</code>. Das läuft, aber <code>sum</code> ist eine eingebaute Funktion (<code>sum([1, 2, 3])</code> → 6). Die Variable <b>überdeckt</b> sie in der Funktion: Ein späteres <code>sum(liste)</code> dort ergäbe <code>TypeError: 'int' object is not callable</code>. Normales flake8 meldet das nicht, das Plugin <i>flake8-builtins</i> schon (<code>A001 variable "sum" is shadowing a Python builtin</code>).</p>
+        <p>Außerdem passt der Name nicht ganz: Bei ex2 ist es eine Fläche. Besser <code>area</code> bzw. <code>total</code>.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>input()</code> → immer <code>str</code>. Zum Rechnen erst <code>int()</code> oder <code>float()</code>. Keine Namen wie <code>sum</code>, <code>list</code>, <code>input</code>, <code>max</code> für eigene Variablen.</p>
+      </aside>
+    </section>
+
+    <!-- 5.3 -->
+    <section class="topic" id="f-strings">
+      <h2><span class="num">5.3</span> f-Strings</h2>
+      <p>Ein <b>f-String</b> ist ein String mit einem <code>f</code> davor. Alles in <code>{ }</code> wird als Python-Ausdruck ausgewertet und in Text umgewandelt. Das ist der übliche Weg, Werte in Texte einzubauen.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python00/ex1/ft_garden_name.py" data-lines="1-5">
+<pre><code>def ft_garden_name():
+
+    name = input("Enter garden name: ")
+    print(f"Garden: {name}")
+    print("Status: Growing well!")</code></pre>
+        <figcaption><b>ex1:</b> <code>{name}</code> wird durch den eingelesenen Text ersetzt. Ohne das <code>f</code> würde wörtlich <code>Garden: {name}</code> ausgegeben.</figcaption>
+      </figure>
+      <div class="out">Enter garden name: Rosengarten
+Garden: Rosengarten
+Status: Growing well!</div>
+      <h3>In den Klammern darf ein ganzer Ausdruck stehen</h3>
+      <figure class="code" data-lang="python">
+<pre><code>length, width = 5, 3
+print(f"Fläche: {length * width} m²")      # Fläche: 15 m²
+print(f"{'rose'.capitalize()} blüht")      # Rose blüht</code></pre>
+      </figure>
+      <h3>Format-Angaben nach dem Doppelpunkt</h3>
+      <p>Wie bei <code>printf</code> kannst du das Aussehen steuern – hier steht die Angabe nach einem <code>:</code> in der Klammer:</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>f-String</th><th>Ausgabe</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td><code>f"{3.14159:.2f}"</code></td><td><code>3.14</code></td><td>2 Nachkommastellen</td></tr>
+          <tr><td><code>f"{7:3d}"</code></td><td><code>&nbsp;&nbsp;7</code></td><td>Breite 3, rechtsbündig</td></tr>
+          <tr><td><code>f"{7:03d}"</code></td><td><code>007</code></td><td>mit Nullen auffüllen</td></tr>
+          <tr><td><code>f"{'ab':&lt;5}|"</code></td><td><code>ab&nbsp;&nbsp;&nbsp;|</code></td><td>linksbündig, Breite 5</td></tr>
+          <tr><td><code>f"{255:x}"</code></td><td><code>ff</code></td><td>hexadezimal</td></tr>
+          <tr><td><code>f"{x=}"</code></td><td><code>x=5</code></td><td>Name und Wert – praktisch zum Debuggen</td></tr>
+        </tbody>
+      </table></div>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p><code>printf("Garden: %s\n", name)</code> wird zu <code>print(f"Garden: {name}")</code>. Der Unterschied: Du musst keinen Typ angeben, und Wert und Text stehen an derselben Stelle – keine Verwechslung der Reihenfolge der Argumente mehr. <code>%x</code>, <code>%5d</code> aus <a href="ft_printf.html">ft_printf</a> findest du als <code>:x</code> und <code>:5d</code> wieder.</p>
+      </aside>
+      <aside class="note falle"><b>Falle</b>
+        <p>Das <code>f</code> vergessen ist der häufigste Fehler: <code>print("Garden: {name}")</code> gibt die Klammern wörtlich aus, ohne Fehlermeldung. Und innerhalb eines f-Strings mit <code>"</code> nimmst du für Strings in den Klammern <code>'</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 5.4 -->
+    <section class="topic" id="rechnen">
+      <h2><span class="num">5.4</span> Rechnen: Operatoren und Zahlentypen</h2>
+      <p>Python kennt zwei Zahlentypen, die du ständig brauchst: <code>int</code> (ganze Zahlen, beliebig groß) und <code>float</code> (Kommazahlen, 64-Bit wie <code>double</code> in C).</p>
+      <figure class="code" data-lang="python" data-mine data-file="python00/ex3/ft_harvest_total.py" data-lines="1-6">
+<pre><code>def ft_harvest_total():
+    one = int(input("Day 1 harvest: "))
+    two = int(input("Day 2 harvest: "))
+    thr = int(input("Day 3 harvest: "))
+    sum = one + two + thr
+    print(f"Total harvest: {sum}")</code></pre>
+        <figcaption><b>ex3:</b> Drei Eingaben in <code>int</code> umwandeln und addieren.</figcaption>
+      </figure>
+      <div class="out">Day 1 harvest: 5
+Day 2 harvest: 8
+Day 3 harvest: 3
+Total harvest: 16</div>
+      <h3>Die Operatoren</h3>
+      <div class="tscroll"><table>
+        <thead><tr><th>Operator</th><th>Beispiel</th><th>Ergebnis</th><th>Hinweis</th></tr></thead>
+        <tbody>
+          <tr><td><code>+ - *</code></td><td><code>5 * 3</code></td><td><code>15</code></td><td>wie in C</td></tr>
+          <tr><td><code>/</code></td><td><code>7 / 2</code></td><td><code>3.5</code></td><td><b>immer</b> <code>float</code>, auch bei <code>6 / 2</code> → <code>3.0</code></td></tr>
+          <tr><td><code>//</code></td><td><code>7 // 2</code></td><td><code>3</code></td><td>Ganzzahl-Division (abrunden)</td></tr>
+          <tr><td><code>%</code></td><td><code>7 % 2</code></td><td><code>1</code></td><td>Rest</td></tr>
+          <tr><td><code>**</code></td><td><code>2 ** 10</code></td><td><code>1024</code></td><td>Potenz</td></tr>
+          <tr><td><code>+= -= *=</code></td><td><code>i += 1</code></td><td></td><td>es gibt <b>kein</b> <code>i++</code></td></tr>
+        </tbody>
+      </table></div>
+      <h3>Unterschiede zu C bei negativen Zahlen</h3>
+      <p><code>//</code> rundet in Python immer <b>nach unten</b> (Richtung minus unendlich), C schneidet Richtung null ab. Darum ist <code>-7 // 2</code> in Python <code>-4</code> (in C wäre <code>-7 / 2</code> gleich <code>-3</code>), und <code>-7 % 2</code> ist <code>1</code> statt <code>-1</code>.</p>
+      <h3>Kommazahlen sind ungenau</h3>
+      <p><code>float</code> speichert Zahlen binär. Viele Dezimalbrüche wie 0,1 lassen sich so nicht exakt darstellen:</p>
+      <figure class="code" data-lang="python">
+<pre><code>print(0.1 + 0.2)              # 0.30000000000000004
+print(round(0.1 + 0.2, 2))    # 0.3
+print(f"{0.1 + 0.2:.2f}")     # 0.30</code></pre>
+      </figure>
+      <p>Das ist kein Python-Fehler, sondern bei jeder Sprache so (auch bei <code>double</code> in C). Für die <b>Anzeige</b> rundest du mit <code>round()</code> oder <code>:.1f</code>. Du begegnest dem in <a href="python01.html#methoden">python01</a> wieder, wenn eine Pflanze jeden Tag um 0,8 cm wächst.</p>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>In C ist <code>7 / 2</code> gleich <code>3</code>, weil beide Operanden <code>int</code> sind. Python trennt das bewusst: <code>/</code> ist „echte“ Division, <code>//</code> ist die Ganzzahl-Division, die du aus C kennst. Und <code>int</code> läuft nie über – kein <code>INT_MAX</code>-Sonderfall wie bei <code>ft_itoa</code> oder <a href="push_swap.html">push_swap</a>.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>/</code> → <code>float</code>, <code>//</code> → abgerundete Ganzzahl, <code>%</code> → Rest. Kein <code>++</code>. Floats für die Ausgabe runden.</p>
+      </aside>
+    </section>
+
+    <!-- 5.5 -->
+    <section class="topic" id="bedingungen">
+      <h2><span class="num">5.5</span> Bedingungen: if, elif, else</h2>
+      <p>Eine Bedingung braucht in Python <b>keine Klammern</b>, aber einen Doppelpunkt. Der Block darunter ist eingerückt.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python00/ex4/ft_plant_age.py" data-lines="1-6">
+<pre><code>def ft_plant_age():
+    age = int(input("Enter plant age in days: "))
+    if age &gt; 60:
+        print("Plant is ready to harvest!")
+    else:
+        print("Plant needs more time to grow.")</code></pre>
+        <figcaption><b>ex4:</b> Genau einer der beiden Zweige läuft. Bei <code>age = 60</code> ist <code>60 &gt; 60</code> falsch, also kommt der <code>else</code>-Zweig.</figcaption>
+      </figure>
+      <div class="out">Enter plant age in days: 75
+Plant is ready to harvest!
+
+Enter plant age in days: 60
+Plant needs more time to grow.</div>
+      <p>ex5 hat dieselbe Form – eine Schwelle, zwei Ausgänge:</p>
+      <figure class="code" data-lang="python" data-mine data-file="python00/ex5/ft_water_reminder.py" data-lines="2-6">
+<pre><code>    water = int(input("Days since last watering: "))
+    if water &gt; 2:
+        print("Water the plants!")
+    else:
+        print("Plants are fine")</code></pre>
+      </figure>
+      <h3>Mehr als zwei Fälle: <code>elif</code></h3>
+      <p><code>elif</code> („else if“) prüft die nächste Bedingung nur, wenn alle vorherigen falsch waren. Python geht von oben nach unten und nimmt den <b>ersten</b> passenden Zweig. Ein <code>switch</code> wie in C brauchst du dafür nicht (seit 3.10 gibt es <code>match</code>, aber <code>elif</code>-Ketten sind für ein paar Fälle der Normalfall). Das Beispiel dafür ist ex7 in <a href="#type-hints">5.8</a>.</p>
+      <h3>Vergleiche und Verknüpfungen</h3>
+      <div class="tscroll"><table>
+        <thead><tr><th>Python</th><th>C</th><th>Bemerkung</th></tr></thead>
+        <tbody>
+          <tr><td><code>and</code>, <code>or</code>, <code>not</code></td><td><code>&amp;&amp;</code>, <code>||</code>, <code>!</code></td><td>als Wörter geschrieben</td></tr>
+          <tr><td><code>==</code>, <code>!=</code></td><td><code>==</code>, <code>!=</code></td><td>bei Strings vergleicht <code>==</code> den <b>Inhalt</b></td></tr>
+          <tr><td><code>0 &lt;= x &lt;= 40</code></td><td><code>x &gt;= 0 &amp;&amp; x &lt;= 40</code></td><td>Vergleiche lassen sich verketten</td></tr>
+          <tr><td><code>True</code>, <code>False</code></td><td><code>1</code>, <code>0</code></td><td>eigener Typ <code>bool</code>, groß geschrieben</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Was zählt als „wahr“?</h3>
+      <p>Jeder Wert kann in einer Bedingung stehen. <b>Falsch</b> sind: <code>False</code>, <code>None</code>, <code>0</code>, <code>0.0</code>, der leere String <code>""</code> und leere Sammlungen wie <code>[]</code>. Alles andere ist wahr. <code>if name:</code> heißt also „wenn der Name nicht leer ist“.</p>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>Strings vergleichst du in C mit <code>ft_strcmp(a, b) == 0</code>, weil <code>==</code> nur die Zeiger vergleicht. In Python ist <code>unit == "packets"</code> der direkte Inhaltsvergleich. <code>is</code> dagegen prüft, ob es <i>dasselbe Objekt</i> ist – das nimmst du nur für <code>None</code>: <code>if x is None:</code>.</p>
+      </aside>
+      <aside class="note falle"><b>Falle</b>
+        <p>Grenzwerte: „älter als 60 Tage“ ist <code>&gt; 60</code>, „mindestens 60 Tage“ ist <code>&gt;= 60</code>. Teste immer genau den Grenzwert (hier 60 und 61), dann siehst du sofort, ob die Bedingung stimmt.</p>
+      </aside>
+    </section>
+
+    <!-- 5.6 -->
+    <section class="topic" id="schleifen">
+      <h2><span class="num">5.6</span> Schleifen: while und for</h2>
+      <h3><code>while</code>: solange die Bedingung gilt</h3>
+      <p>Die <code>while</code>-Schleife funktioniert wie in C: Bedingung prüfen, Block ausführen, wieder prüfen. Die Zählvariable verwaltest du selbst.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python00/ex6/ft_count_harvest_iterative.py" data-lines="1-7">
+<pre><code>def ft_count_harvest_iterative():
+    days = int(input("Days until harvest: "))
+    i = 1
+    while i &lt;= days:
+        print(f"Day {i}")
+        i += 1
+    print("Harvest time!")</code></pre>
+        <figcaption><b>ex6, iterativ:</b> <code>i</code> startet bei 1 und wird nach jeder Ausgabe erhöht, bis <code>i &gt; days</code>. Danach geht es unter der Schleife weiter.</figcaption>
+      </figure>
+      <div class="out">Days until harvest: 3
+Day 1
+Day 2
+Day 3
+Harvest time!</div>
+      <h3><code>for</code>: über eine Folge laufen</h3>
+      <p>Die <code>for</code>-Schleife in Python ist <b>keine</b> Zähl-Schleife wie in C. Sie läuft über die Elemente einer Folge – eine Liste, einen String oder einen <code>range</code>. Für „zähle von a bis b“ nimmst du <code>range</code>:</p>
+      <figure class="code" data-lang="python">
+<pre><code>days = 3
+for i in range(1, days + 1):   # 1, 2, 3 – das Ende ist NICHT dabei
+    print(f"Day {i}")
+print("Harvest time!")</code></pre>
+      </figure>
+      <div class="tscroll"><table>
+        <thead><tr><th>Aufruf</th><th>Werte</th></tr></thead>
+        <tbody>
+          <tr><td><code>range(5)</code></td><td>0, 1, 2, 3, 4</td></tr>
+          <tr><td><code>range(1, 5)</code></td><td>1, 2, 3, 4</td></tr>
+          <tr><td><code>range(0, 10, 3)</code></td><td>0, 3, 6, 9</td></tr>
+          <tr><td><code>range(5, 0, -1)</code></td><td>5, 4, 3, 2, 1</td></tr>
+        </tbody>
+      </table></div>
+      <p>Man kann auch direkt über Strings oder Listen laufen – ganz ohne Index: <code>for letter in "Rose":</code> gibt <code>R</code>, <code>o</code>, <code>s</code>, <code>e</code>. Brauchst du doch den Index, nimm <code>for i, letter in enumerate("Rose"):</code>.</p>
+      <h3><code>break</code> und <code>continue</code></h3>
+      <p>Wie in C: <code>break</code> verlässt die Schleife sofort, <code>continue</code> springt zur nächsten Runde.</p>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>Die 42-Norm in C hat <code>for</code> verboten, darum kennst du <code>while (i &lt; n) { …; i++; }</code> genau. In Python ist <code>for i in range(n):</code> der übliche Weg – kürzer, und du kannst das Hochzählen nicht vergessen (also keine Endlosschleife durch ein fehlendes <code>i += 1</code>).</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>range(a, b)</code> geht von <code>a</code> bis <b><code>b - 1</code></b>. Willst du bis <code>days</code> einschließlich, schreib <code>range(1, days + 1)</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 5.7 -->
+    <section class="topic" id="rekursion">
+      <h2><span class="num">5.7</span> Rekursion mit Hilfsfunktion</h2>
+      <p>Eine <b>rekursive</b> Funktion ruft sich selbst auf. Damit das endet, braucht sie zwei Teile:</p>
+      <ul>
+        <li><b>Abbruchbedingung</b> (Basisfall): Wann höre ich auf?</li>
+        <li><b>Rekursiver Schritt</b>: ein kleineres Stück erledigen und sich selbst mit einem Wert aufrufen, der näher am Basisfall liegt.</li>
+      </ul>
+      <figure class="code" data-lang="python" data-mine data-file="python00/ex6/ft_count_harvest_recursive.py" data-lines="1-11">
+<pre><code>def count(day: int, days: int) -&gt; None:
+    if day &gt; days:
+        return
+    print(f"Day {day}")
+    count(day + 1, days)
+
+
+def ft_count_harvest_recursive() -&gt; None:
+    days = int(input("Days until harvest: "))
+    count(1, days)
+    print("Harvest time!")</code></pre>
+        <figcaption><b>ex6, rekursiv:</b> <code>count</code> gibt einen Tag aus und ruft sich mit <code>day + 1</code> auf. Ist <code>day &gt; days</code>, kehrt sie zurück. Die eigentliche Übungsfunktion liest nur die Eingabe und startet die Rekursion.</figcaption>
+      </figure>
+      <h3>Warum eine Hilfsfunktion?</h3>
+      <p>Würde <code>ft_count_harvest_recursive</code> sich selbst aufrufen, käme bei <b>jedem</b> Aufruf wieder <code>input()</code> und der Nutzer müsste jedes Mal neu tippen. Deshalb trennst du: Die äußere Funktion macht Ein- und Ausgabe <b>einmal</b>, die innere (<code>count</code>) macht nur die Rekursion und bekommt alles, was sie braucht, als Parameter.</p>
+      <h3>Was im Speicher passiert</h3>
+      <p>Bei <code>days = 3</code> entsteht diese Aufrufkette. Jeder Aufruf bekommt seinen eigenen Rahmen auf dem <b>Call Stack</b>:</p>
+      <figure class="code" data-lang="python">
+<pre><code>count(1, 3)  → print Day 1
+  count(2, 3)  → print Day 2
+    count(3, 3)  → print Day 3
+      count(4, 3)  → 4 &gt; 3 → return
+    ← zurück
+  ← zurück
+← zurück  → print "Harvest time!"</code></pre>
+      </figure>
+      <h3>Die Grenze der Rekursion</h3>
+      <p>Python begrenzt die Tiefe (Standard: 1000 Rahmen). Jeder Rahmen kostet Speicher, und Python optimiert Endrekursion nicht weg. Für Zähl-Aufgaben ist die Schleife darum in Python fast immer die bessere Wahl; Rekursion lohnt sich bei Strukturen, die selbst rekursiv sind (Bäume, Verzeichnisse).</p>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Die Aufteilung in <code>count</code> und <code>ft_count_harvest_recursive</code> ist genau richtig, und diese Datei hat als einzige in ex0–ex6 schon Type Hints. Ich habe sie mit 1200 Tagen ausprobiert: Nach <code>Day 996</code> bricht sie mit <code>RecursionError: maximum recursion depth exceeded</code> ab. Die iterative Version zählt problemlos weiter. Für die Übung ist das kein Problem, aber ein gutes Beispiel, warum man in Python bei großen Zahlen Schleifen nimmt.</p>
+      </aside>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>Dasselbe Prinzip wie <code>ft_putnbr</code> in <a href="libft.html">libft</a> (erst <code>n / 10</code> rekursiv, dann die letzte Ziffer). Auch in C wächst der Stack mit jedem Aufruf – dort endet es mit einem Segfault, Python wirft vorher einen lesbaren Fehler.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Erst den Basisfall schreiben, dann den Schritt. Jeder Aufruf muss dem Basisfall näherkommen. Ein-/Ausgabe gehört nicht in die rekursive Funktion.</p>
+      </aside>
+    </section>
+
+    <!-- 5.8 -->
+    <section class="topic" id="type-hints">
+      <h2><span class="num">5.8</span> Type Hints, String-Methoden und mypy</h2>
+      <p><b>Type Hints</b> sind Anmerkungen, welchen Typ ein Parameter oder Rückgabewert haben soll. Python selbst ignoriert sie beim Ausführen – sie sind Dokumentation und Futter für Prüfprogramme wie <b>mypy</b>. In ex7 sind sie Pflicht.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python00/ex7/ft_seed_inventory.py" data-lines="1-10">
+<pre><code>def ft_seed_inventory(seed_type: str, quantity: int, unit: str) -&gt; None:
+    name = seed_type.capitalize()
+    if unit == "packets":
+        print(f"{name} seeds: {quantity} packets available")
+    elif unit == "grams":
+        print(f"{name} seeds: {quantity} grams total")
+    elif unit == "area":
+        print(f"{name} seeds: covers {quantity} square meters")
+    else:
+        print("Unknown unit type")</code></pre>
+        <figcaption><b>ex7:</b> <code>seed_type: str</code> heißt „soll ein String sein“, <code>-&gt; None</code> heißt „gibt nichts zurück“. Die <code>elif</code>-Kette wählt je nach Einheit die passende Zeile, <code>else</code> fängt alles Unbekannte ab.</figcaption>
+      </figure>
+      <div class="out">&gt;&gt;&gt; ft_seed_inventory("tomato", 15, "packets")
+Tomato seeds: 15 packets available
+&gt;&gt;&gt; ft_seed_inventory("carrot", 8, "grams")
+Carrot seeds: 8 grams total
+&gt;&gt;&gt; ft_seed_inventory("lettuce", 12, "area")
+Lettuce seeds: covers 12 square meters
+&gt;&gt;&gt; ft_seed_inventory("basil", 3, "kg")
+Unknown unit type</div>
+      <h3>Die Schreibweise</h3>
+      <figure class="code" data-lang="python">
+<pre><code>def area(length: int, width: int) -&gt; int:    # Parameter: Typ, Rückgabe: -&gt; Typ
+    result: int = length * width             # auch Variablen gehen
+    return result
+
+def names() -&gt; list[str]: ...                # Liste von Strings (ab 3.9)
+def find(name: str) -&gt; int | None: ...       # int oder None (ab 3.10)</code></pre>
+      </figure>
+      <h3>Was mypy prüft</h3>
+      <p>mypy liest deinen Code, <b>ohne</b> ihn auszuführen, und meldet Widersprüche. Python selbst würde den folgenden Aufruf klaglos ausführen und <code>Tomato seeds: 15 packets available</code> ausgeben – mypy erkennt, dass <code>"15"</code> kein <code>int</code> ist:</p>
+      <figure class="code" data-lang="python">
+<pre><code>from ft_seed_inventory import ft_seed_inventory
+ft_seed_inventory("tomato", "15", "packets")</code></pre>
+      </figure>
+      <div class="out">$ python3 -m mypy t7.py
+t7.py:2: error: Argument 2 to "ft_seed_inventory" has incompatible type "str"; expected "int"  [arg-type]
+Found 1 error in 1 file (checked 1 source file)</div>
+      <p>Wichtig: Funktionen <b>ohne</b> Type Hints prüft mypy standardmäßig gar nicht. Ein „Success“ bei ex0–ex6 heißt also nur, dass es nichts zu prüfen gab. Mit <code>mypy --strict</code> meldet es dort <code>Function is missing a return type annotation</code>.</p>
+      <h3>Strings sind Objekte mit Methoden</h3>
+      <p><code>seed_type.capitalize()</code> ruft eine <b>Methode</b> des Strings auf. Strings sind in Python <b>unveränderlich</b>: Jede Methode gibt einen <i>neuen</i> String zurück, das Original bleibt gleich. Darum speicherst du das Ergebnis in <code>name</code>.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Methode</th><th>Beispiel</th><th>Ergebnis</th></tr></thead>
+        <tbody>
+          <tr><td><code>capitalize()</code></td><td><code>"tOMATO".capitalize()</code></td><td><code>"Tomato"</code></td></tr>
+          <tr><td><code>upper()</code> / <code>lower()</code></td><td><code>"Rose".upper()</code></td><td><code>"ROSE"</code></td></tr>
+          <tr><td><code>title()</code></td><td><code>"red rose".title()</code></td><td><code>"Red Rose"</code></td></tr>
+          <tr><td><code>strip()</code></td><td><code>"  hi \n".strip()</code></td><td><code>"hi"</code></td></tr>
+          <tr><td><code>split()</code></td><td><code>"a b c".split()</code></td><td><code>["a", "b", "c"]</code></td></tr>
+          <tr><td><code>len(s)</code></td><td><code>len("Rose")</code></td><td><code>4</code> (Funktion, keine Methode)</td></tr>
+        </tbody>
+      </table></div>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>In C stand der Typ fest vor jeder Variable, und der Compiler hat Fehler <i>vor</i> dem Start gefunden. Type Hints + mypy holen dir genau diese Sicherheit zurück – freiwillig. <code>capitalize()</code> ersetzt eine Schleife mit <code>ft_toupper</code>/<code>ft_tolower</code>, und <code>split()</code> ist dein <code>ft_split</code> – ohne <code>malloc</code> und <code>free</code>.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Type Hints ändern nichts am Laufzeitverhalten. Erst mypy macht sie nützlich. Typisiere jede Funktion, sonst überspringt mypy sie.</p>
+      </aside>
+    </section>
+
+    <!-- 5.9 -->
+    <section class="topic" id="dateien-import">
+      <h2><span class="num">5.9</span> Eine Funktion pro Datei: Import, flake8 und PEP 8</h2>
+      <p>Die Übungen werden nicht mit <code>python3 datei.py</code> getestet, sondern so, dass die Funktion <b>importiert</b> und dann aufgerufen wird:</p>
+      <figure class="code" data-lang="python">
+<pre><code>from ft_plot_area import ft_plot_area
+ft_plot_area()</code></pre>
+      </figure>
+      <h3>Importieren heißt: die Datei ausführen</h3>
+      <p>Beim ersten <code>import</code> führt Python die Datei <b>komplett von oben nach unten</b> aus. <code>def</code> ist dabei nur eine Anweisung, die eine Funktion anlegt. Steht aber ein Aufruf auf oberster Ebene in der Datei, läuft er beim Import mit. Deshalb verlangt das Subject: <b>nur die Funktion</b>, kein Code außerhalb.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python00/ex2/ft_plot_area.py" data-lines="1-10">
+<pre><code>def ft_plot_area():
+    a = input("Enter length: ")
+    length = int(a)
+    b = input("Enter width: ")
+    width = int(b)
+    sum = length * width
+    print(f"Plot area: {sum}")
+
+
+ft_plot_area()</code></pre>
+        <figcaption><b>ex2, ganze Datei:</b> Zeile 10 steht auf oberster Ebene. Sie läuft bei <code>python3 ft_plot_area.py</code> – aber eben auch bei jedem <code>import</code>.</figcaption>
+      </figure>
+      <div class="out">$ python3 -c "from ft_plot_area import ft_plot_area; ft_plot_area()"
+Enter length: 5
+Enter width: 3
+Plot area: 15
+Enter length: 7
+Enter width: 2
+Plot area: 14</div>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Die Dateien in ex0–ex5 und <code>ft_count_harvest_iterative.py</code> rufen ihre Funktion am Ende selbst auf. Beim Testen per Import läuft die Funktion dadurch <b>zweimal</b> – oben mit dem Aufruf aus meiner README ausprobiert: Die erste Abfrage kommt vom Import, die zweite vom eigentlichen Test. Das widerspricht auch meiner README („running it directly prints nothing“).</p>
+        <p><code>ft_count_harvest_recursive.py</code> und <code>ft_seed_inventory.py</code> machen es richtig: nur Definitionen. Die Aufrufzeile einfach löschen – oder, wenn du lokal testen willst, in einen <code>if __name__ == "__main__":</code>-Block packen (das ist das erste Thema in <a href="python01.html#main-guard">python01</a>).</p>
+      </aside>
+      <h3>flake8 und PEP 8</h3>
+      <p><b>PEP 8</b> ist der offizielle Stil-Leitfaden für Python, <b>flake8</b> prüft ihn automatisch (plus ein paar echte Fehler wie unbenutzte Variablen). Es ist das Gegenstück zur Norminette. Die Regeln, die dir am häufigsten begegnen:</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Code</th><th>Bedeutung</th><th>Lösung</th></tr></thead>
+        <tbody>
+          <tr><td><code>E501</code></td><td>Zeile länger als 79 Zeichen</td><td>umbrechen, in Klammern geht das ohne <code>\</code></td></tr>
+          <tr><td><code>E302</code></td><td>2 Leerzeilen vor <code>def</code> erwartet</td><td>zwei Leerzeilen zwischen Funktionen auf oberster Ebene</td></tr>
+          <tr><td><code>E305</code></td><td>2 Leerzeilen nach Funktion erwartet</td><td>vor Code nach einer Funktion</td></tr>
+          <tr><td><code>W291</code> / <code>W293</code></td><td>Leerzeichen am Zeilenende / in Leerzeile</td><td>entfernen</td></tr>
+          <tr><td><code>W292</code></td><td>kein Zeilenumbruch am Dateiende</td><td>letzte Zeile mit Enter abschließen</td></tr>
+          <tr><td><code>F841</code></td><td>Variable zugewiesen, nie benutzt</td><td>löschen</td></tr>
+          <tr><td><code>E225</code></td><td>Leerzeichen um Operator fehlt</td><td><code>a = b + 1</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Namen nach PEP 8: Funktionen und Variablen <code>snake_case</code>, Klassen <code>CamelCase</code>, Konstanten <code>GROSS_GESCHRIEBEN</code>.</p>
+      <p>So rufst du die beiden Werkzeuge auf:</p>
+      <ul>
+        <li><code>python3 -m flake8 .</code> – alle Dateien im Ordner auf PEP 8 prüfen</li>
+        <li><code>python3 -m mypy ex7/ft_seed_inventory.py</code> – Type Hints prüfen</li>
+        <li><code>python3 -m mypy --strict ex7/</code> – strenger, meldet auch fehlende Hints</li>
+      </ul>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>flake8 meldet für das ganze Modul <b>nichts</b>, und mypy ist für ex7 auch mit <code>--strict</code> zufrieden. Die Formalien sitzen also. Offen sind nur die Aufrufzeilen oben und <code>sum</code> als Variablenname (siehe <a href="#variablen-input">5.2</a>).</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>import</code> führt die ganze Datei aus. Was nur beim direkten Start laufen soll, kommt in <code>if __name__ == "__main__":</code> – oder gar nicht in die Datei.</p>
+      </aside>
+    </section>
+
+    <section class="fehler" id="fallen">
+      <span class="kicker">Häufige Fehler und Fallen</span>
+      <h2>Darauf achten</h2>
+      <ol>
+        <li><b>input() nicht umgewandelt</b><code>input()</code> liefert <code>str</code>. <code>"5" + "3"</code> ergibt <code>"53"</code>, <code>"5" * 3</code> ergibt <code>"555"</code> – kein Fehler, nur falsches Ergebnis.</li>
+        <li><b>f vergessen</b><code>print("Garden: {name}")</code> gibt die geschweiften Klammern wörtlich aus.</li>
+        <li><b>Einrückung gemischt</b>Tabs und Leerzeichen gemischt oder eine Ebene zu wenig → <code>IndentationError</code> oder Code im falschen Block.</li>
+        <li><b>Doppelpunkt vergessen</b>Nach <code>def</code>, <code>if</code>, <code>elif</code>, <code>else</code>, <code>while</code>, <code>for</code> steht immer <code>:</code>.</li>
+        <li><b>/ statt //</b><code>7 / 2</code> ist <code>3.5</code>, nicht <code>3</code>. Für ganzzahlige Division <code>//</code>.</li>
+        <li><b>range-Ende vergessen</b><code>range(1, days)</code> hört bei <code>days - 1</code> auf.</li>
+        <li><b>Code auf oberster Ebene</b>Ein Funktionsaufruf am Dateiende läuft bei jedem <code>import</code> mit.</li>
+        <li><b>Built-ins überdecken</b>Variablen namens <code>sum</code>, <code>list</code>, <code>input</code>, <code>str</code> machen die eingebaute Funktion im selben Bereich unbrauchbar.</li>
+        <li><b>Rekursion zu tief</b>Ab etwa 1000 Aufrufen: <code>RecursionError</code>. Für einfaches Zählen eine Schleife nehmen.</li>
+      </ol>
+    </section>
+
+    <section class="spick" id="spickzettel">
+      <span class="kicker">Zum Nachschlagen</span>
+      <h2>Spickzettel</h2>
+      <div class="card tscroll"><table>
+        <thead><tr><th>Syntax</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>def f(a: int) -&gt; None:</td><td>Funktion mit Type Hints definieren</td></tr>
+          <tr><td>print(a, b, sep="", end="")</td><td>Ausgabe, Trenner und Zeilenende steuerbar</td></tr>
+          <tr><td>x = input("Text: ")</td><td>Zeile einlesen, immer <code>str</code></td></tr>
+          <tr><td>int(s) / float(s) / str(n)</td><td>Typ umwandeln</td></tr>
+          <tr><td>f"{x}" · f"{x:.2f}" · f"{x=}"</td><td>Wert einsetzen · 2 Nachkommastellen · Debug</td></tr>
+          <tr><td>/ · // · % · **</td><td>Division (float) · Ganzzahl-Division · Rest · Potenz</td></tr>
+          <tr><td>x += 1</td><td>erhöhen (kein <code>++</code>)</td></tr>
+          <tr><td>if … : / elif … : / else:</td><td>Verzweigung, erster passender Zweig gewinnt</td></tr>
+          <tr><td>and · or · not</td><td>logische Verknüpfung</td></tr>
+          <tr><td>while cond:</td><td>Schleife, solange <code>cond</code> wahr</td></tr>
+          <tr><td>for i in range(a, b):</td><td><code>i</code> von <code>a</code> bis <code>b - 1</code></td></tr>
+          <tr><td>s.capitalize() · s.strip() · s.split()</td><td>String-Methoden (geben neuen String / Liste zurück)</td></tr>
+          <tr><td>type(x)</td><td>Typ eines Werts anzeigen</td></tr>
+          <tr><td>python3 -m flake8 .</td><td>Stil prüfen (PEP 8)</td></tr>
+          <tr><td>python3 -m mypy datei.py</td><td>Type Hints prüfen</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <nav class="pager" aria-label="Kapitel"></nav>
+  </article>
+</div>
+
+<footer><div class="wrap"><span>Lernbuch · Berke Alca · 42 Heilbronn</span><a href="./">Alle Kapitel</a></div></footer>
+<script src="lernbuch.js"></script>
+</body>
+</html>

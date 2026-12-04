@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>push_swap – Lernbuch</title>
+<meta name="description" content="Lernbuch von Berke Alca: push_swap – Zahlen mit zwei Stacks und elf Operationen sortieren, Parsing, Ränge, Disorder, Selection Sort, Chunk Sort, Radix Sort und Komplexität in Zügen.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="lernbuch.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="../">Berke Alca</a>
+    <span class="crumb">/ <a href="./">Lernbuch</a> / push_swap</span>
+    <span class="sp"></span>
+    <button class="tb" id="theme" type="button" aria-label="Hell / Dunkel"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="display:block"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="progress"></div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="Inhalt"><span class="kicker">Inhalt</span><ol></ol></nav>
+
+  <article class="kapitel" data-kapitel="push_swap">
+    <header class="khead">
+      <span class="kicker">Kapitel 04 · C</span>
+      <h1>push_swap</h1>
+      <p class="lead">Sortieren mit gefesselten Händen. Du bekommst Zahlen auf einem Stapel, einen zweiten leeren Stapel und genau elf Befehle. Dein Programm sortiert nicht selbst, es gibt die <i>Liste der Befehle</i> aus, die sortiert. Gewonnen hat, wer mit möglichst wenigen Zügen auskommt.</p>
+      <ul class="facts">
+        <li>Sprache <b>C</b></li>
+        <li>Norm <b>Norminette</b></li>
+        <li>Befehle <b>11 Operationen</b></li>
+        <li>Strategien <b>4 (simple · medium · complex · adaptive)</b></li>
+        <li>Team <b>zu zweit</b></li>
+        <li class="ok">✅ bestanden</li>
+      </ul>
+    </header>
+
+    <details class="toc-m"><summary>Inhalt</summary><ol></ol></details>
+
+    <section class="glance">
+      <span class="kicker">Auf einen Blick</span>
+      <h2>Worum es im Subject geht</h2>
+      <p>Die Zahlen liegen auf Stack <b>a</b>, Stack <b>b</b> ist leer. Am Ende muss a aufsteigend sortiert sein (kleinste Zahl oben) und b wieder leer. Die Version des Subjects, die ich gemacht habe, verlangt mehr als einen Algorithmus: vier Strategien, wählbar per Flag, dazu eine Messung, wie „unordentlich“ die Eingabe ist, und einen Benchmark-Modus.</p>
+      <ul>
+        <li>Die 11 Operationen und was sie mit den Stacks machen</li>
+        <li>Wie man zwei Stacks in C speichert und jeden Zug zählt und ausgibt</li>
+        <li>Eingaben streng prüfen: Zahlen, Vorzeichen, <code>int</code>-Überlauf, Duplikate, leere Strings, Flags</li>
+        <li>Werte in Ränge 0 … n-1 umwandeln, damit die Algorithmen einfacher werden</li>
+        <li>„Disorder“ messen und danach die Strategie wählen</li>
+        <li>Vier Sortierverfahren: feste Mini-Sorts, Selection Sort, Chunk Sort, Radix Sort</li>
+        <li>Komplexität in <b>Zügen</b> denken: O(n²), O(n√n), O(n log n)</li>
+        <li>Mit <code>checker_linux</code>, <code>wc -l</code> und <code>valgrind</code> testen</li>
+      </ul>
+      <p class="src">Grundlage: unsere Lösung in <a href="https://github.com/berke-alca/CoreCurriculum/tree/main/push_swap" target="_blank" rel="noopener">CoreCurriculum/push_swap</a> (Teamprojekt mit Areej), unser README und das Subject. Bei Code, den Areej geschrieben hat, steht das in der Bildunterschrift. Alle Ausgaben unten stammen aus echten Läufen des Programms.</p>
+    </section>
+
+    <!-- 4.1 -->
+    <section class="topic" id="aufgabe-operationen">
+      <h2><span class="num">4.1</span> Die Aufgabe und die 11 Operationen</h2>
+      <p>Ein <b>Stack</b> (Stapel) ist eine Datenstruktur, bei der du nur oben drauflegen und oben wegnehmen kannst, wie bei einem Tellerstapel. push_swap lockert das ein wenig: Du darfst einen Stack auch <b>rotieren</b>, also das oberste Element nach unten schieben oder das unterste nach oben holen.</p>
+      <p>Das Programm bekommt Zahlen als Argumente. Die erste Zahl ist oben auf a. Es gibt <b>auf stdout</b> eine Zeile pro Zug aus. Ein zweites Programm, der <b>checker</b>, liest diese Züge, führt sie aus und sagt <code>OK</code> oder <code>KO</code>.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Gruppe</th><th>Befehle</th><th>Wirkung</th></tr></thead>
+        <tbody>
+          <tr><td>swap</td><td><code>sa</code> <code>sb</code> <code>ss</code></td><td>Die obersten zwei Elemente tauschen (in a, in b, in beiden)</td></tr>
+          <tr><td>push</td><td><code>pa</code> <code>pb</code></td><td>Oberstes Element von b nach a (<code>pa</code>) bzw. von a nach b (<code>pb</code>)</td></tr>
+          <tr><td>rotate</td><td><code>ra</code> <code>rb</code> <code>rr</code></td><td>Alles eins nach oben, das oberste wird zum untersten</td></tr>
+          <tr><td>reverse rotate</td><td><code>rra</code> <code>rrb</code> <code>rrr</code></td><td>Alles eins nach unten, das unterste wird zum obersten</td></tr>
+        </tbody>
+      </table></div>
+      <p>Merke dir die Richtung so: <code>pa</code> heißt „push <i>to</i> a“, das Ziel steht im Namen. Die Doppelbefehle <code>ss</code>, <code>rr</code>, <code>rrr</code> zählen als <b>ein</b> Zug, obwohl sie zwei Stacks verändern.</p>
+      <figure class="code" data-lang="c">
+<pre><code>  Start       sa          ra          rra         pb
+  a  b        a  b        a  b        a  b        a  b
+  3           1           1           2           1  3
+  1           3           4           3           4
+  4           4           2           1           2
+  2           2           3           4
+  ─  ─        ─  ─        ─  ─        ─  ─        ─  ─</code></pre>
+        <figcaption><b>Skizze:</b> Jede Spalte zeigt die Stacks nach genau einem Befehl, immer vom Start <code>3 1 4 2</code> aus. Oben in der Spalte ist oben auf dem Stack. Bei <code>ra</code> wandert die <code>3</code> nach unten, bei <code>rra</code> kommt die <code>2</code> nach oben.</figcaption>
+      </figure>
+      <h3>So ist rotate in unserem Code gebaut</h3>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/ops_rotate.c" data-lines="15-30">
+<pre><code>static void	rotate_up(t_stack *st)
+{
+	int	i;
+	int	tmp;
+
+	if (st-&gt;size &lt;= 1)
+		return ;
+	tmp = st-&gt;val[0];
+	i = 0;
+	while (i &lt; st-&gt;size - 1)
+	{
+		st-&gt;val[i] = st-&gt;val[i + 1];
+		i++;
+	}
+	st-&gt;val[st-&gt;size - 1] = tmp;
+}</code></pre>
+        <figcaption><b>rotate_up:</b> Das oberste Element (Index 0) wird in <code>tmp</code> gemerkt, alle anderen rutschen eine Stelle nach vorne, und <code>tmp</code> kommt ans Ende. Bei 0 oder 1 Elementen passiert nichts.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/ops_reverse.c" data-lines="15-30">
+<pre><code>void	rotate_reverse(t_stack *st)
+{
+	int	i;
+	int	tmp;
+
+	if (st-&gt;size &lt;= 1)
+		return ;
+	tmp = st-&gt;val[st-&gt;size - 1];
+	i = st-&gt;size - 1;
+	while (i &gt; 0)
+	{
+		st-&gt;val[i] = st-&gt;val[i - 1];
+		i--;
+	}
+	st-&gt;val[0] = tmp;
+}</code></pre>
+        <figcaption><b>rotate_reverse:</b> genau gespiegelt. Das letzte Element wird gemerkt, alle rutschen nach hinten (die Schleife läuft dafür <i>rückwärts</i>, sonst würdest du Werte überschreiben, bevor du sie kopiert hast), dann landet <code>tmp</code> auf Index 0.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/ops_rotate.c" data-lines="32-46">
+<pre><code>void	op_ra(t_push_swap *ra)
+{
+	rotate_up (&amp;ra-&gt;a);
+}
+
+void	op_rb(t_push_swap *rb)
+{
+	rotate_up (&amp;rb-&gt;b);
+}
+
+void	op_rr(t_push_swap *rr)
+{
+	rotate_up (&amp;rr-&gt;a);
+	rotate_up (&amp;rr-&gt;b);
+}</code></pre>
+        <figcaption><b>ra, rb, rr:</b> Die eigentliche Arbeit macht ein einziger Helfer, die drei Befehle wählen nur den Stack. <code>rr</code> ruft ihn einfach zweimal auf.</figcaption>
+      </figure>
+      <aside class="note falle"><b>Falle: Grenzfälle der Operationen</b>
+        <p>Laut Subject tut ein Befehl auf einem zu kleinen Stack einfach <b>nichts</b>: <code>sa</code> mit weniger als zwei Elementen, <code>pb</code> mit leerem a, <code>ra</code> mit einem Element. Unser Code prüft das jeweils am Anfang (<code>size &lt;= 1</code>, <code>size &lt; 2</code>, <code>size == 0</code>). Ohne diese Prüfung liest du bei <code>val[size - 1]</code> mit <code>size == 0</code> den Index -1, also fremden Speicher.</p>
+      </aside>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Die Parameter in <code>ops_rotate.c</code> und <code>ops_reverse.c</code> heißen <code>ra</code>, <code>rb</code>, <code>rra</code> … – also genauso wie die Befehle, obwohl sie den ganzen Programmzustand meinen. Das funktioniert, liest sich aber verwirrend (<code>&amp;ra-&gt;a</code>). In Areejs Dateien heißt derselbe Parameter überall <code>ps</code>; das wäre auch hier die klarere Wahl.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Swap tauscht die oberen zwei, push wandert zwischen den Stacks, rotate schiebt nach oben (oben → unten), reverse rotate schiebt nach unten (unten → oben). Die Doppelbefehle kosten nur einen Zug.</p>
+      </aside>
+    </section>
+
+    <!-- 4.2 -->
+    <section class="topic" id="datenstruktur">
+      <h2><span class="num">4.2</span> Datenstruktur: Stacks als Arrays und ein Eingang für alle Züge</h2>
+      <p>Wie du einen Stack speicherst, ist dir überlassen. Die zwei üblichen Wege:</p>
+      <ul>
+        <li><b>Verkettete Liste</b> (wie <code>t_list</code> aus libft): push und rotate sind nur Zeigerumhängen, O(1). Dafür viele kleine <code>malloc</code>s und mehr Stellen für Leaks.</li>
+        <li><b>Array mit Größe</b>: ein <code>malloc</code> pro Stack, einfach zu debuggen. Push und rotate müssen alle Elemente verschieben, O(n) Rechenzeit pro Zug.</li>
+      </ul>
+      <p>Wir haben Arrays genommen. Die Rechenzeit ist bei 500 Zahlen egal, und gemessen wird ohnehin nur die <b>Anzahl der Züge</b>, nicht die CPU-Zeit.</p>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/push_swap.h" data-lines="22-26">
+<pre><code>typedef struct s_stack
+{
+	int	*val;
+	int	size;
+}	t_stack;</code></pre>
+        <figcaption><b>t_stack:</b> Ein Zeiger auf die Zahlen und wie viele gerade drin sind. <b>Index 0 ist oben.</b></figcaption>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/push_swap.h" data-lines="52-62">
+<pre><code>typedef struct s_push_swap
+{
+	t_stack	a;
+	t_stack	b;
+	int		count[OP_COUNT];
+	int		print;
+	int		bench;
+	int		strategy;
+	int		used;
+	int		disorder_bp;
+}	t_push_swap;</code></pre>
+        <figcaption><b>t_push_swap:</b> der ganze Programmzustand in einer Struktur. Beide Stacks, ein Zähler pro Operation, die gewählte Strategie (<code>strategy</code>), die tatsächlich gelaufene (<code>used</code>), das Benchmark-Flag und die gemessene Disorder.</figcaption>
+      </figure>
+      <p>Warum ein Struct für alles? Fast jede Funktion braucht beide Stacks <i>und</i> die Zähler. Statt fünf Parameter überall durchzureichen, gibst du einen Zeiger weiter. Globale Variablen sind laut Norm ohnehin verboten.</p>
+      <h3>Stack b bekommt gleich Platz für alle</h3>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/init_stacks.c" data-lines="15-24">
+<pre><code>int	init_stacks(t_push_swap *version, int *buffer, int count)
+{
+	version-&gt;a.val = buffer;
+	version-&gt;a.size = count;
+	version-&gt;b.val = malloc(sizeof (int) * count);
+	if (!version-&gt;b.val)
+		return (0);
+	version-&gt;b.size = 0;
+	return (1);
+}</code></pre>
+        <figcaption><b>init_stacks:</b> a übernimmt das Array aus dem Parser direkt (keine Kopie). b bekommt ein Array mit Platz für <i>alle</i> Zahlen, ist aber mit <code>size = 0</code> leer. Da nie mehr als n Zahlen existieren, muss nie nachalloziert werden.</figcaption>
+      </figure>
+      <h3>Die Operationen als enum</h3>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/push_swap.h" data-lines="28-42">
+<pre><code>typedef enum e_op
+{
+	SA,
+	SB,
+	SS,
+	PA,
+	PB,
+	RA,
+	RB,
+	RR,
+	RRA,
+	RRB,
+	RRR,
+	OP_COUNT
+}	t_op;</code></pre>
+        <figcaption><b>t_op:</b> Jede Operation ist eine Zahl von 0 bis 10. <code>OP_COUNT</code> steht am Ende und ist damit automatisch 11 – praktisch als Arraygröße für <code>count[OP_COUNT]</code>.</figcaption>
+      </figure>
+      <p>Ein <b>enum</b> gibt Zahlen einen Namen. <code>SA</code> ist 0, <code>SB</code> ist 1 und so weiter. Der Trick mit dem letzten Eintrag <code>OP_COUNT</code> ist ein bekanntes C-Muster: Fügst du später eine Operation ein, wächst die Arraygröße von selbst mit.</p>
+      <h3>do_op: alle Züge laufen durch eine Tür</h3>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/do_op.c" data-lines="59-67">
+<pre><code>void	do_op(t_push_swap *version, t_op operation)
+{
+	apply_op(version, operation);
+	version-&gt;count[operation]++;
+	if (version-&gt;print == 1)
+	{
+		ft_printf("%s\n", op_name(operation));
+	}
+}</code></pre>
+        <figcaption><b>do_op:</b> Zug ausführen (<code>apply_op</code> ruft die passende <code>op_xx</code>-Funktion), Zähler erhöhen, Namen ausgeben. Die Sortieralgorithmen rufen nur <code>do_op(ps, RA)</code> und schreiben nie selbst etwas.</figcaption>
+      </figure>
+      <p>Diese eine Funktion hat drei Vorteile: Ausgabe und Ausführung können nie auseinanderlaufen (ein klassischer Bug: <code>ra</code> ausgeben, aber <code>rra</code> ausführen), die Zähler für <code>--bench</code> sind automatisch exakt, und du könntest die Ausgabe mit <code>print = 0</code> abschalten, etwa um mehrere Strategien „im Kopf“ durchzuprobieren.</p>
+      <aside class="note bruecke"><b>Brücke zu ft_printf</b>
+        <p>Jeder Zug wird mit unserem eigenen <code>ft_printf("%s\n", …)</code> geschrieben, das in <code>libft/</code> liegt und vom Makefile mitgebaut wird. Siehe <a href="ft_printf.html">ft_printf</a> und <a href="libft.html">libft</a>.</p>
+      </aside>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Die Namen der Operationen stehen zweimal im Projekt: in <code>op_name</code> (do_op.c, mit Indizes <code>0</code> bis <code>10</code>) und in <code>fill_names</code> (bench.c, mit <code>SA</code> … <code>RRR</code>). Beide stimmen, aber wer eines Tages die enum-Reihenfolge ändert, muss an zwei Stellen nachziehen. Eine gemeinsame Funktion, die mit den enum-Namen indiziert, würde das verhindern.</p>
+      </aside>
+    </section>
+
+    <!-- 4.3 -->
+    <section class="topic" id="parsing">
+      <h2><span class="num">4.3</span> Argumente parsen und validieren</h2>
+      <p>Bevor sortiert wird, muss die Eingabe stimmen. Alles Ungültige führt zu <code>Error</code> gefolgt von einem Zeilenumbruch <b>auf stderr</b> (Dateideskriptor 2). Ungültig ist:</p>
+      <ul>
+        <li>etwas, das keine ganze Zahl ist (<code>a</code>, <code>1.5</code>, <code>-</code>, <code>+</code>)</li>
+        <li>eine Zahl außerhalb von <code>int</code> (kleiner als -2147483648 oder größer als 2147483647)</li>
+        <li>eine Zahl, die doppelt vorkommt (auch <code>0</code> und <code>-0</code> oder <code>+5</code> und <code>5</code>)</li>
+        <li>bei uns außerdem: ein leeres Argument <code>""</code> und ein unbekanntes Flag</li>
+      </ul>
+      <p>Zahlen dürfen einzeln (<code>./push_swap 3 2 1</code>) oder in einem Argument kommen (<code>./push_swap "3 2 1"</code>), auch gemischt. Unser Parser arbeitet deshalb in zwei Durchgängen: erst <b>zählen</b>, wie viele Zahlen es insgesamt gibt, dann ein Array genau dieser Größe anlegen und <b>füllen</b>.</p>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/parse_args.c" data-lines="88-114">
+<pre><code>int	*parse_args(int argc, char **argv, int *out_count)
+{
+	int	*buffer;
+	int	i;
+	int	j;
+
+	*out_count = count_tokens(argc, argv);
+	if (*out_count == 0)
+		return (NULL);
+	buffer = malloc(sizeof(int) * (*out_count));
+	if (buffer == NULL)
+		return (NULL);
+	i = 1;
+	j = 0;
+	while (i &lt; argc)
+	{
+		if (is_flag(argv[i]) == 0)
+		{
+			if (fill(argv[i], buffer, &amp;j) == 0)
+				return (free(buffer), NULL);
+		}
+		i++;
+	}
+	if (has_duplicates(buffer, *out_count))
+		return (free(buffer), NULL);
+	return (buffer);
+}</code></pre>
+        <figcaption><b>parse_args:</b> Wörter zählen (Flags überspringen), Array anlegen, jedes Nicht-Flag-Argument mit <code>fill</code> zerlegen, am Ende Duplikate prüfen. Bei jedem Fehler wird der Puffer freigegeben und <code>NULL</code> zurückgegeben.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/parse_args.c" data-lines="63-86">
+<pre><code>static int	fill(char *arg, int *buffer, int *j)
+{
+	char	**words;
+	long	value;
+	int		i;
+
+	words = ft_split(arg, ' ');
+	if (words == NULL)
+		return (0);
+	if (words[0] == NULL)
+		return (free_words(words), 0);
+	i = 0;
+	while (words[i] != NULL)
+	{
+		value = ft_atoi_ps(words[i]);
+		if (is_number(words[i]) == 0 || (int)value != value)
+			return (free_words(words), 0);
+		buffer[*j] = (int)value;
+		(*j)++;
+		i++;
+	}
+	free_words(words);
+	return (1);
+}</code></pre>
+        <figcaption><b>fill:</b> Ein Argument an Leerzeichen splitten. Kein einziges Wort (<code>""</code> oder <code>"   "</code>) ist ein Fehler. Jedes Wort muss eine Zahl sein <i>und</i> in ein <code>int</code> passen. <code>j</code> ist ein Zeiger, damit die Schreibposition über alle Argumente hinweg weiterläuft.</figcaption>
+      </figure>
+      <p>Der Ausdruck <code>(int)value != value</code> ist der eigentliche Überlauf-Test: <code>value</code> ist ein <code>long</code>. Passt die Zahl in ein <code>int</code>, ändert der Cast nichts und beide Seiten sind gleich. Passt sie nicht, schneidet der Cast Bits ab und der Vergleich schlägt an.</p>
+      <h3>Ist das eine Zahl?</h3>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/parsing.c" data-lines="15-35">
+<pre><code>int	is_number(char *text)
+{
+	long	i;
+	long	check;
+
+	i = 0;
+	if (text[i] == '-' || text[i] == '+')
+	{
+		i++;
+	}
+	if (text[i] == '\0')
+		return (0);
+	while (text[i] != '\0')
+	{
+		check = ft_isdigit(text[i]);
+		if (check == 0)
+			return (0);
+		i++;
+	}
+	return (1);
+}</code></pre>
+        <figcaption><b>is_number:</b> Höchstens ein Vorzeichen, danach <b>mindestens eine</b> Ziffer und nur Ziffern. Die Prüfung <code>text[i] == '\0'</code> direkt nach dem Vorzeichen fängt <code>"-"</code> und <code>"+"</code> ab.</figcaption>
+      </figure>
+      <h3>atoi mit Überlaufschutz</h3>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/parsing.c" data-lines="53-78">
+<pre><code>long	ft_atoi_ps(const char *str)
+{
+	long	counter;
+	long	res;
+	long	minus;
+
+	minus = 1;
+	res = 0;
+	counter = 0;
+	while (str[counter] == ' ' || (str[counter] &gt;= 9 &amp;&amp; str[counter] &lt;= 13))
+		counter++;
+	if (str[counter] == '-' || str[counter] == '+')
+	{
+		if (str[counter] == '-')
+			minus = -1;
+		counter++;
+	}
+	while (str[counter] &gt;= '0' &amp;&amp; str[counter] &lt;= '9')
+	{
+		res = res * 10 + (str[counter] - '0');
+		if (res &gt; 2147483648)
+			return (res * minus);
+		counter++;
+	}
+	return (res * minus);
+}</code></pre>
+        <figcaption><b>ft_atoi_ps:</b> wie das <code>ft_atoi</code> aus libft, aber in einem <code>long</code>. Sobald der Betrag über 2147483648 steigt, wird sofort abgebrochen – so kann auch <code>99999999999999999999</code> den <code>long</code> nicht überlaufen lassen, und das Ergebnis ist garantiert außerhalb des <code>int</code>-Bereichs.</figcaption>
+      </figure>
+      <p>Warum genau 2147483648 und nicht 2147483647? Weil <code>-2147483648</code> (<code>INT_MIN</code>) gültig ist. Sein Betrag ist eins größer als <code>INT_MAX</code>. Erst danach wird es für beide Vorzeichen sicher zu groß.</p>
+      <h3>Duplikate</h3>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/parsing.c" data-lines="80-101">
+<pre><code>int	has_duplicates(int *buffer, int size)
+{
+	int	i;
+	int	j;
+
+	i = 0;
+	j = 0;
+	while (i &lt; size)
+	{
+		j = i + 1;
+		while (size &gt; j)
+		{
+			if (buffer[i] == buffer[j])
+			{
+				return (1);
+			}
+			j++;
+		}
+		i++;
+	}
+	return (0);
+}</code></pre>
+        <figcaption><b>has_duplicates:</b> jedes Paar (i, j) mit j &gt; i einmal vergleichen. Das sind n·(n-1)/2 Vergleiche, also O(n²) – bei 500 Zahlen rund 125 000, das dauert keine Millisekunde. Weil die Werte schon als <code>int</code> verglichen werden, sind <code>0</code>/<code>-0</code> und <code>+5</code>/<code>5</code> automatisch Duplikate.</figcaption>
+      </figure>
+      <h3>Flags</h3>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/flag.c" data-lines="27-47">
+<pre><code>int	set_flag(t_push_swap *version, char *arg)
+{
+	int	check;
+
+	check = is_flag(arg);
+	if (check != 1)
+		return (0);
+	else if (ft_strncmp(arg, "--simple", 9) == 0)
+		version-&gt;strategy = SIMPLE;
+	else if (ft_strncmp(arg, "--medium", 9) == 0)
+		version-&gt;strategy = MEDIUM;
+	else if (ft_strncmp(arg, "--complex", 10) == 0)
+		version-&gt;strategy = COMPLEX;
+	else if (ft_strncmp(arg, "--adaptive", 11) == 0)
+		version-&gt;strategy = ADAPTIVE;
+	else if (ft_strncmp(arg, "--bench", 8) == 0)
+		version-&gt;bench = 1;
+	else
+		return (0);
+	return (1);
+}</code></pre>
+        <figcaption><b>set_flag:</b> Alles, was mit <code>--</code> beginnt, ist ein Flag. Die Länge bei <code>ft_strncmp</code> ist jeweils eins größer als das Wort, damit das abschließende <code>'\0'</code> mitverglichen wird. So wird <code>--simplex</code> nicht als <code>--simple</code> akzeptiert, sondern als unbekanntes Flag abgelehnt.</figcaption>
+      </figure>
+      <p>Weil ein Flag mit <b>zwei</b> Strichen beginnen muss, bleibt <code>-5</code> eine ganz normale negative Zahl.</p>
+      <figure class="code" data-lang="c">
+<pre><code>./push_swap ""
+./push_swap "-"
+./push_swap 2147483648
+./push_swap 99999999999999999999 1
+./push_swap 0 -0
+./push_swap --foo 1 2
+./push_swap 2147483647 -2147483648
+./push_swap "3 2" 1</code></pre>
+        <figcaption><b>Getestet:</b> echte Läufe, je ein Aufruf pro Zeile.</figcaption>
+      </figure>
+      <div class="out">Error
+Error
+Error
+Error
+Error
+Error
+sa
+ra
+sa</div>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Der Parser hat alle Grenzfälle bestanden, die ich ausprobiert habe: leere Strings, Strings nur aus Leerzeichen, Vorzeichen allein, <code>INT_MAX + 1</code>, <code>INT_MIN - 1</code>, 20-stellige Zahlen, <code>0 -0</code>, <code>+0 0</code>, unbekannte Flags und gemischte Argumente wie <code>"3 2" 1</code>. <code>INT_MIN</code> und <code>INT_MAX</code> selbst werden korrekt angenommen.</p>
+        <p>Bewusst streng: Ein Tabulator zwischen zwei Zahlen (<code>"1&lt;Tab&gt;2"</code>) gibt <code>Error</code>, weil <code>ft_split</code> nur an Leerzeichen trennt. Das ist mit dem Subject vereinbar, solltest du aber erklären können, falls ein Evaluator danach fragt.</p>
+      </aside>
+      <aside class="note bruecke"><b>Brücke zu libft</b>
+        <p><code>ft_split</code>, <code>ft_isdigit</code>, <code>ft_strncmp</code> und <code>ft_bzero</code> kommen aus unserer <a href="libft.html">libft</a>. Wie <code>ft_split</code> den Speicher für die Wörter anlegt (und warum man danach jedes Wort <i>und</i> das Array freigeben muss), steht dort.</p>
+      </aside>
+    </section>
+
+    <!-- 4.4 -->
+    <section class="topic" id="fehler-speicher">
+      <h2><span class="num">4.4</span> Programmablauf, Fehlerbehandlung und Speicher</h2>
+      <p><code>main</code> ist bei uns eine reine Ablaufsteuerung. Jeder Schritt meldet Erfolg oder Misserfolg, und bei Misserfolg geht es sofort in denselben Fehlerausgang.</p>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/main.c" data-lines="15-41">
+<pre><code>int	main(int argc, char **argv)
+{
+	t_push_swap	version;
+	int			*buffer;
+	int			count;
+
+	if (argc &lt; 2)
+		return (0);
+	ft_bzero(&amp;version, sizeof(t_push_swap));
+	version.print = 1;
+	if (parse_flags(&amp;version, argc, argv) == 0)
+		return (print_error(&amp;version));
+	if (count_numbers(argc, argv) == 0)
+		return (0);
+	buffer = parse_args(argc, argv, &amp;count);
+	if (!buffer)
+		return (print_error(&amp;version));
+	if (init_stacks(&amp;version, buffer, count) == 0)
+		return (print_error(&amp;version));
+	if (make_ranks(&amp;version.a) == 0)
+		return (print_error(&amp;version));
+	version.disorder_bp = compute_disorder(&amp;version.a);
+	dispatch(&amp;version);
+	print_bench(&amp;version);
+	free_stacks(&amp;version);
+	return (0);
+}</code></pre>
+        <figcaption><b>main:</b> Flags prüfen → gibt es überhaupt Zahlen? → parsen → Stacks bauen → Ränge bilden → Disorder messen → sortieren → Benchmark → aufräumen.</figcaption>
+      </figure>
+      <p>Drei Fälle, in denen <b>nichts</b> ausgegeben wird und der Rückgabewert 0 ist:</p>
+      <ul>
+        <li>gar keine Argumente (<code>argc &lt; 2</code>)</li>
+        <li>nur Flags, keine Zahlen (<code>./push_swap --bench</code>)</li>
+        <li>die Zahlen sind schon sortiert (das erledigt <code>dispatch</code>, siehe 4.6)</li>
+      </ul>
+      <p><code>ft_bzero</code> setzt am Anfang das ganze Struct auf 0. Dadurch sind beide Stack-Zeiger <code>NULL</code>, alle Zähler 0 und die Strategie <code>ADAPTIVE</code> (der erste enum-Wert, also 0). Ohne diese Zeile stünde in <code>version</code> zufälliger Müll vom Stack, und ein <code>free</code> im Fehlerfall würde einen Müllzeiger freigeben.</p>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/error.c" data-lines="15-20">
+<pre><code>int	print_error(t_push_swap *version)
+{
+	ft_putendl_fd("Error", 2);
+	free_stacks(version);
+	return (1);
+}</code></pre>
+        <figcaption><b>print_error:</b> <code>Error</code> auf stderr, Stacks freigeben, 1 zurück. Weil <code>free(NULL)</code> erlaubt ist, darf das in jedem Zustand aufgerufen werden.</figcaption>
+      </figure>
+      <h3>Wem gehört welcher Speicher?</h3>
+      <ol>
+        <li><code>parse_args</code> legt den Puffer an. Scheitert es, gibt es ihn selbst frei.</li>
+        <li><code>init_stacks</code> hängt den Puffer als <code>a.val</code> ein. Ab jetzt gehört er dem Struct, selbst wenn das <code>malloc</code> für b danach scheitert.</li>
+        <li><code>make_ranks</code> legt ein neues Array an, gibt das alte frei und hängt das neue ein (4.5).</li>
+        <li><code>free_stacks</code> gibt am Ende beide Arrays frei und setzt die Zeiger auf <code>NULL</code>.</li>
+      </ol>
+      <p>Diese klare „Eigentümerschaft“ ist der Grund, warum es keinen Leak gibt: Zu jedem Zeitpunkt ist genau eine Stelle für jedes Stück Speicher verantwortlich.</p>
+      <div class="out">$ valgrind --leak-check=full -q ./push_swap 3 2 1 5 4 &gt; /dev/null
+$ valgrind --leak-check=full -q ./push_swap 1 2 x
+Error
+$ valgrind --leak-check=full -q ./push_swap 1 1
+Error
+$ valgrind --leak-check=full -q ./push_swap "1 2" "3 x"
+Error</div>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Valgrind meldet weder bei normalen Läufen noch bei den Fehlerläufen (falsche Zahl, Duplikat, Fehler im zweiten Argument nach einem gültigen ersten) einen Leak oder ungültigen Zugriff – <code>-q</code> zeigt nur Probleme an, und es kam nichts.</p>
+      </aside>
+      <aside class="note falle"><b>Falle: Error auf stdout</b>
+        <p><code>printf("Error\n")</code> schreibt auf stdout. Der checker würde dann versuchen, „Error“ als Befehl zu lesen. Fehler gehören auf <b>stderr</b>: <code>ft_putendl_fd("Error", 2)</code> oder <code>write(2, "Error\n", 6)</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 4.5 -->
+    <section class="topic" id="raenge">
+      <h2><span class="num">4.5</span> Ränge statt Werte</h2>
+      <p>Die Eingabe kann beliebige <code>int</code>s enthalten: <code>42 -7 100</code> oder <code>-2147483648 5 999999</code>. Für das Sortieren zählt aber nur die <b>Reihenfolge</b>, nicht der Wert. Deshalb ersetzt das Programm jede Zahl durch ihren <b>Rang</b>: wie viele Zahlen kleiner sind als sie.</p>
+      <figure class="code" data-lang="c">
+<pre><code>Werte:  42   -7   100   4
+Ränge:   2    0     3   1     (0 = kleinste, n-1 = größte)</code></pre>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/ranks.c" data-lines="28-42">
+<pre><code>static int	count_smaller(t_stack *a, int i)
+{
+	int	j;
+	int	count;
+
+	count = 0;
+	j = 0;
+	while (j &lt; a-&gt;size)
+	{
+		if (a-&gt;val[j] &lt; a-&gt;val[i])
+			count++;
+		j++;
+	}
+	return (count);
+}</code></pre>
+        <figcaption><b>count_smaller</b> (Areej): Für Position <code>i</code> einmal über alle Zahlen laufen und die kleineren zählen. Das Ergebnis ist der Rang.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/ranks.c" data-lines="60-79">
+<pre><code>int	make_ranks(t_stack *a)
+{
+	int	*rank;
+	int	i;
+
+	if (a-&gt;size == 0)
+		return (1);
+	rank = malloc(sizeof(int) * a-&gt;size);
+	if (!rank)
+		return (0);
+	i = 0;
+	while (i &lt; a-&gt;size)
+	{
+		rank[i] = count_smaller(a, i);
+		i++;
+	}
+	free(a-&gt;val);
+	a-&gt;val = rank;
+	return (1);
+}</code></pre>
+        <figcaption><b>make_ranks</b> (Areej): Ränge in ein <i>neues</i> Array schreiben, dann das alte freigeben. In das alte Array direkt zu schreiben wäre falsch: Spätere <code>count_smaller</code>-Aufrufe würden dann schon Ränge statt Originalwerte vergleichen.</figcaption>
+      </figure>
+      <h3>Warum lohnt sich das?</h3>
+      <ul>
+        <li><b>Chunk Sort</b> (4.9) arbeitet mit einem Fenster „Ränge von <code>i</code> bis <code>i + k</code>“. Mit Originalwerten bräuchtest du dafür eine sortierte Kopie.</li>
+        <li><b>Radix Sort</b> (4.10) sortiert nach Bits. Mit Rängen 0 … n-1 brauchst du nur ⌈log₂ n⌉ Bits (9 für 500 Zahlen) und es gibt keine negativen Zahlen, deren Zweierkomplement-Bits die Reihenfolge durcheinanderbringen würden.</li>
+        <li>Du weißt sofort, wo eine Zahl am Ende landen muss: Rang <code>r</code> gehört an Position <code>r</code>.</li>
+      </ul>
+      <p>Die Methode ist O(n²) Rechenzeit (für jede Zahl einmal alle anderen anschauen). Wie beim Duplikat-Test spielt das bei 500 Zahlen keine Rolle – und es kostet <b>null Züge</b>, denn es passiert nur im Speicher, bevor ein einziger Befehl ausgegeben wird.</p>
+      <aside class="note merke"><b>Merke</b>
+        <p>Ränge erhalten die Reihenfolge, machen die Zahlen aber „dicht“ (0 bis n-1, keine Lücken, keine Negativen). Viele Sortieralgorithmen werden dadurch einfacher.</p>
+      </aside>
+    </section>
+
+    <!-- 4.6 -->
+    <section class="topic" id="disorder-adaptive">
+      <h2><span class="num">4.6</span> Disorder messen und die Strategie wählen</h2>
+      <p>Diese Version des Subjects definiert, wie „unordentlich“ eine Eingabe ist: Man betrachtet <b>alle Paare</b> (i, j), bei denen i über j liegt. Ein Paar, bei dem die obere Zahl größer ist, ist ein „Fehler“ (in der Mathematik heißt das <b>Inversion</b>). Disorder = Fehler / Anzahl aller Paare.</p>
+      <figure class="code" data-lang="c">
+<pre><code>a = 3 1 2   (oben → unten)
+Paare:  (3,1) falsch   (3,2) falsch   (1,2) richtig
+Disorder = 2 / 3 = 0.6666 → 66.66 %</code></pre>
+      </figure>
+      <p>Sortiert ergibt 0, umgekehrt sortiert 1. Zufällige Zahlen liegen um 0,5, weil jedes Paar mit gleicher Wahrscheinlichkeit richtig oder falsch herum steht.</p>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/disorder.c" data-lines="29-53">
+<pre><code>int	compute_disorder(t_stack *a)
+{
+	long	mistakes;
+	long	pairs;
+	int		i;
+	int		j;
+
+	if (a-&gt;size &lt; 2)
+		return (0);
+	mistakes = 0;
+	i = 0;
+	while (i &lt; a-&gt;size)
+	{
+		j = i + 1;
+		while (j &lt; a-&gt;size)
+		{
+			if (a-&gt;val[i] &gt; a-&gt;val[j])
+				mistakes++;
+			j++;
+		}
+		i++;
+	}
+	pairs = (long) a-&gt;size * (a-&gt;size - 1) / 2;
+	return ((int)(mistakes * 10000 / pairs));
+}</code></pre>
+        <figcaption><b>compute_disorder</b> (Areej): alle Paare zählen. Die Zahl aller Paare ist n·(n-1)/2. Das Ergebnis kommt in <b>Basispunkten</b> (0 bis 10000), damit keine Kommazahl nötig ist.</figcaption>
+      </figure>
+      <p>Warum Basispunkte statt <code>float</code>? Unser <code>ft_printf</code> kann kein <code>%f</code>, und Gleitkomma-Vergleiche mit Schwellen wie 0.2 sind fehleranfällig (0.2 ist im Binärsystem nicht exakt darstellbar). Mit ganzen Zahlen wird aus „unter 0.2“ einfach <code>&lt; 2000</code>, und <code>4987</code> wird als <code>49.87%</code> ausgegeben. <code>long</code> wird benutzt, weil <code>mistakes * 10000</code> ab etwa 660 Zahlen (über 214 000 Fehler) nicht mehr in ein <code>int</code> passen würde. Bei 500 Zahlen ginge es noch knapp, aber der Code soll nicht von dieser Grenze abhängen.</p>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/dispatch.c" data-lines="28-35">
+<pre><code>static t_strat	choose_adaptive(int disorder_bp)
+{
+	if (disorder_bp &lt; 2000)
+		return (SIMPLE);
+	if (disorder_bp &lt; 5000)
+		return (MEDIUM);
+	return (COMPLEX);
+}</code></pre>
+        <figcaption><b>choose_adaptive</b> (Areej): die Schwellen 0,2 und 0,5 gibt das Subject vor. Welcher Algorithmus in welchen Bereich kommt, war unsere Entscheidung.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/dispatch.c" data-lines="54-69">
+<pre><code>void	dispatch(t_push_swap *ps)
+{
+	ps-&gt;used = ps-&gt;strategy;
+	if (ps-&gt;strategy == ADAPTIVE)
+		ps-&gt;used = choose_adaptive(ps-&gt;disorder_bp);
+	if (is_sorted(ps))
+		return ;
+	if (ps-&gt;strategy == ADAPTIVE &amp;&amp; ps-&gt;a.size &lt;= 5)
+		sort_small(ps);
+	else if (ps-&gt;used == SIMPLE)
+		sort_simple(ps);
+	else if (ps-&gt;used == MEDIUM)
+		sort_medium(ps);
+	else
+		sort_complex(ps);
+}</code></pre>
+        <figcaption><b>dispatch</b> (Areej): <code>used</code> merken (für den Benchmark), bei schon sortierter Eingabe nichts tun, im Adaptiv-Modus bis 5 Zahlen die festen Mini-Sorts, sonst der gewählte Algorithmus. Ein erzwungenes Flag läuft immer mit seinem eigenen Algorithmus, auch bei 3 Zahlen.</figcaption>
+      </figure>
+      <div class="tscroll"><table>
+        <thead><tr><th>Bedingung (adaptive)</th><th>Algorithmus</th><th>Klasse</th></tr></thead>
+        <tbody>
+          <tr><td>≤ 5 Zahlen</td><td>sort_small</td><td>konstant</td></tr>
+          <tr><td>Disorder &lt; 0,2</td><td>Selection Sort (<code>--simple</code>)</td><td>O(n²)</td></tr>
+          <tr><td>0,2 ≤ Disorder &lt; 0,5</td><td>Chunk Sort (<code>--medium</code>)</td><td>O(n√n)</td></tr>
+          <tr><td>Disorder ≥ 0,5</td><td>Radix Sort (<code>--complex</code>)</td><td>O(n log n)</td></tr>
+        </tbody>
+      </table></div>
+      <aside class="note falle"><b>Falle: Disorder nach dem Sortieren messen</b>
+        <p>Die Disorder muss <b>vor dem ersten Zug</b> gemessen werden. Misst du nach dem Sortieren, ist sie immer 0. Darum ruft <code>main</code> <code>compute_disorder</code> direkt nach <code>make_ranks</code> und vor <code>dispatch</code> auf. Weil Ränge die Reihenfolge nicht ändern, ist die Disorder auf Rängen dieselbe wie auf den Originalwerten.</p>
+      </aside>
+    </section>
+
+    <!-- 4.7 -->
+    <section class="topic" id="kleine-faelle">
+      <h2><span class="num">4.7</span> Kleine Eingaben: 2, 3, 4 und 5 Zahlen</h2>
+      <p>Für winzige Eingaben verschwenden allgemeine Algorithmen Züge. Radix Sort braucht für 3 Zahlen bis zu 10 Züge, obwohl immer 2 reichen. Deshalb gibt es feste Lösungen.</p>
+      <h3>3 Zahlen in höchstens 2 Zügen</h3>
+      <p>Es gibt nur 3! = 6 Anordnungen. Die Idee: Erst die <b>größte</b> Zahl nach unten bringen. Danach stehen oben nur noch zwei Zahlen, die höchstens ein <code>sa</code> brauchen.</p>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/sort_small.c" data-lines="92-104">
+<pre><code>static void	sort_three(t_push_swap *ps)
+{
+	int	*v;
+
+	v = ps-&gt;a.val;
+	if (v[0] &gt; v[1] &amp;&amp; v[0] &gt; v[2])
+		do_op(ps, RA);
+	else if (v[1] &gt; v[0] &amp;&amp; v[1] &gt; v[2])
+		do_op(ps, RRA);
+	v = ps-&gt;a.val;
+	if (v[0] &gt; v[1])
+		do_op(ps, SA);
+}</code></pre>
+        <figcaption><b>sort_three</b> (Areej): Größte oben → <code>ra</code> schiebt sie nach unten. Größte in der Mitte → <code>rra</code> holt die untere nach oben, die größte rutscht dadurch nach unten. Danach eventuell <code>sa</code>.</figcaption>
+      </figure>
+      <div class="tscroll"><table>
+        <thead><tr><th>Start (Ränge)</th><th>Züge</th></tr></thead>
+        <tbody>
+          <tr><td>0 1 2</td><td>– (schon sortiert)</td></tr>
+          <tr><td>1 0 2</td><td><code>sa</code></td></tr>
+          <tr><td>2 0 1</td><td><code>ra</code></td></tr>
+          <tr><td>1 2 0</td><td><code>rra</code></td></tr>
+          <tr><td>2 1 0</td><td><code>ra</code> <code>sa</code></td></tr>
+          <tr><td>0 2 1</td><td><code>rra</code> <code>sa</code></td></tr>
+        </tbody>
+      </table></div>
+      <h3>4 und 5 Zahlen: auf 3 zurückführen</h3>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/sort_small.c" data-lines="122-140">
+<pre><code>void	sort_small(t_push_swap *ps)
+{
+	if (ps-&gt;a.size &lt; 2)
+		return ;
+	if (ps-&gt;a.size == 2)
+	{
+		if (ps-&gt;a.val[0] &gt; ps-&gt;a.val[1])
+			do_op(ps, SA);
+		return ;
+	}
+	while (ps-&gt;a.size &gt; 3)
+	{
+		rotate_a_to_top(ps, min_index(&amp;ps-&gt;a));
+		do_op(ps, PB);
+	}
+	sort_three(ps);
+	while (ps-&gt;b.size &gt; 0)
+		do_op(ps, PA);
+}</code></pre>
+        <figcaption><b>sort_small</b> (Areej): Solange mehr als 3 Zahlen in a sind, die kleinste auf dem kürzeren Weg (<code>ra</code> oder <code>rra</code>) nach oben holen und nach b schieben. Dann <code>sort_three</code>, dann alles zurück.</figcaption>
+      </figure>
+      <p>Warum landen die Zahlen aus b richtig herum? Zuerst wird die kleinste gepusht, dann die zweitkleinste – sie liegt in b <i>oben</i>. Beim Zurückschieben kommt also zuerst die zweitkleinste auf a, danach die kleinste darüber. Genau richtig.</p>
+      <figure class="code" data-lang="c">
+<pre><code>./push_swap 5 1 4 2 3</code></pre>
+      </figure>
+      <div class="out">ra
+pb
+ra
+pb
+rra
+sa
+pa
+pa</div>
+      <p>Ich habe alle 6 Anordnungen von 3 Zahlen, alle 24 von 4 und alle 120 von 5 Zahlen durch den checker laufen lassen: alle <code>OK</code>, höchstens <b>2</b>, <b>6</b> bzw. <b>10</b> Züge.</p>
+      <aside class="note merke"><b>Merke</b>
+        <p>3 Zahlen: größte nach unten, dann ggf. <code>sa</code> (≤ 2 Züge). 5 Zahlen: zwei kleinste nach b, Rest mit sort_three, zurück (≤ 10 Züge, oft weniger).</p>
+      </aside>
+    </section>
+
+    <!-- 4.8 -->
+    <section class="topic" id="selection-sort">
+      <h2><span class="num">4.8</span> --simple: Selection Sort, O(n²)</h2>
+      <p><b>Selection Sort</b> heißt „Auswahl-Sortieren“: Such das kleinste Element, leg es beiseite, wiederhole. Auf Stacks übersetzt:</p>
+      <ol>
+        <li>Finde die kleinste Zahl in a.</li>
+        <li>Rotiere sie auf dem kürzeren Weg nach oben: obere Hälfte mit <code>ra</code>, untere Hälfte mit <code>rra</code>.</li>
+        <li><code>pb</code>.</li>
+        <li>Wiederhole, bis a leer ist. Dann alles mit <code>pa</code> zurück.</li>
+      </ol>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/sort_simple.c" data-lines="15-31">
+<pre><code>int	find_min_index(t_push_swap *version)
+{
+	int	i;
+	int	min_index;
+
+	min_index = 0;
+	i = 1;
+	while (i &lt; version-&gt;a.size)
+	{
+		if (version-&gt;a.val[min_index] &gt; version-&gt;a.val[i])
+		{
+			min_index = i;
+		}
+		i++;
+	}
+	return (min_index);
+}</code></pre>
+        <figcaption><b>find_min_index:</b> einmal durch a laufen und die Position des kleinsten Werts merken.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/sort_simple.c" data-lines="33-56">
+<pre><code>void	sort_simple(t_push_swap *version)
+{
+	int	min_index;
+	int	min_value;
+
+	while (version-&gt;a.size &gt; 0)
+	{
+		min_index = find_min_index(version);
+		min_value = version-&gt;a.val[min_index];
+		if (min_index &lt;= version-&gt;a.size / 2)
+		{
+			while (version-&gt;a.val[0] != min_value)
+				do_op(version, RA);
+		}
+		else
+		{
+			while (version-&gt;a.val[0] != min_value)
+				do_op(version, RRA);
+		}
+		do_op(version, PB);
+	}
+	while (version-&gt;b.size &gt; 0)
+		do_op(version, PA);
+}</code></pre>
+        <figcaption><b>sort_simple:</b> Der Wert (nicht der Index) wird gemerkt, weil sich der Index bei jedem Rotieren verschiebt. Rotiert wird, bis genau dieser Wert oben liegt.</figcaption>
+      </figure>
+      <p>Warum ist am Ende alles richtig? Jede neue Zahl in b ist größer als alle vorher gepushten. b ist also <i>absteigend</i> (größte oben). <code>pa</code> holt zuerst die größte zurück, dann jeweils die nächstkleinere oben drauf – a ist aufsteigend.</p>
+      <h3>Wie viele Züge?</h3>
+      <p>In Runde k sind noch n-k Zahlen in a. Die kleinste steht im schlimmsten Fall in der Mitte, also bis zu (n-k)/2 Rotationen. Summiert über alle Runden ergibt das etwa n²/4 Rotationen, dazu n <code>pb</code> und n <code>pa</code>. Das ist <b>O(n²)</b>. Gemessen auf 20 zufälligen Eingaben: im Schnitt <b>1468</b> Züge für 100 Zahlen und <b>32 404</b> für 500.</p>
+      <p>Im Adaptiv-Modus läuft Selection Sort nur bei Disorder unter 0,2. Dann steht die nächste kleinste Zahl fast immer ganz oben, und die Kosten sind nahe der Untergrenze von 2n (n-mal <code>pb</code>, n-mal <code>pa</code>): Eine sortierte Liste mit 60 vertauschten Nachbarn (500 Zahlen, Disorder 0,04 %) brauchte <b>1102</b> Züge.</p>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p><code>sort_simple</code> schiebt <i>immer</i> alle Zahlen nach b, auch wenn a zwischendurch schon sortiert ist. Beispiel: <code>./push_swap --simple 3 1 2</code> gibt 7 Züge aus (<code>ra pb pb pb pa pa pa</code>), obwohl schon nach dem ersten <code>ra</code> alles stimmt.</p>
+        <p>Ich habe in einer Kopie vor jedem Durchlauf eine Prüfung „ist a schon aufsteigend?“ eingebaut und dann abgebrochen: Daraus wurden 3 Züge (<code>ra pb pa</code>), alle checker-Tests blieben <code>OK</code>. Bei der Liste mit 60 vertauschten Nachbarn sparte das allerdings nur 4 Züge (1098 statt 1102). Der große Fixkostenblock ist das Hin- und Zurückschieben selbst. Fazit: kein Fehler, aber eine kleine, leicht einzubauende Verbesserung.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Den Wert merken, nicht den Index: Nach jedem <code>ra</code>/<code>rra</code> verschieben sich alle Indizes. Kürzester Weg: Index ≤ size/2 → <code>ra</code>, sonst <code>rra</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 4.9 -->
+    <section class="topic" id="chunk-sort">
+      <h2><span class="num">4.9</span> --medium: Chunk Sort mit gleitendem Fenster, O(n√n)</h2>
+      <p>Chunk Sort teilt die Ränge gedanklich in Portionen („Chunks“) und schiebt sie grob vorsortiert nach b. Danach holt es aus b immer die größte Zahl zurück. Unsere Variante benutzt ein <b>gleitendes Fenster</b> statt fester Chunks. Dieser Teil ist von Areej; ich erkläre ihn hier, weil er im Adaptiv-Modus der meistgenutzte ist.</p>
+      <p>Fenstergröße: <code>k = ⌊√n⌋ · 3 / 2</code>, also 15 für 100 Zahlen und 33 für 500. Die Wurzel wird mit einer Schleife berechnet (<code>ft_isqrt</code>), weil <code>math.h</code> nicht erlaubt ist.</p>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/sort_medium.c" data-lines="116-137">
+<pre><code>static void	fill_b(t_push_swap *ps, int k)
+{
+	int	i;
+
+	i = 0;
+	while (ps-&gt;a.size &gt; 0)
+	{
+		if (ps-&gt;a.val[0] &lt; i)
+		{
+			do_op(ps, PB);
+			do_op(ps, RB);
+			i++;
+		}
+		else if (ps-&gt;a.val[0] &lt; i + k)
+		{
+			do_op(ps, PB);
+			i++;
+		}
+		else
+			do_op(ps, RA);
+	}
+}</code></pre>
+        <figcaption><b>fill_b</b> (Areej), Phase 1. <code>i</code> = Anzahl schon gepushter Zahlen. Rang &lt; i: sehr klein → <code>pb</code> und <code>rb</code> (nach unten in b). Rang &lt; i + k: im Fenster → <code>pb</code> (bleibt oben). Sonst <code>ra</code> und die nächste anschauen.</figcaption>
+      </figure>
+      <p>Was passiert da? Das Fenster <code>[i, i + k)</code> wandert mit jedem Push um eins weiter. Kleine Ränge landen unten in b, mittlere oben. Am Ende ist b grob geordnet: Die größten Zahlen liegen in der Nähe der beiden Enden, nie tief in der Mitte. Endet das sicher? Ja: Es haben erst <code>i</code> Zahlen a verlassen, also ist in a immer noch mindestens eine mit Rang &lt; i + k.</p>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/sort_medium.c" data-lines="153-166">
+<pre><code>void	sort_medium(t_push_swap *ps)
+{
+	int	k;
+
+	k = ft_isqrt(ps-&gt;a.size) * 3 / 2;
+	if (k &lt; 1)
+		k = 1;
+	fill_b(ps, k);
+	while (ps-&gt;b.size &gt; 0)
+	{
+		rotate_b_to_top(ps, max_index(&amp;ps-&gt;b));
+		do_op(ps, PA);
+	}
+}</code></pre>
+        <figcaption><b>sort_medium</b> (Areej), Phase 2: Solange b nicht leer ist, die größte Zahl in b suchen, auf dem kürzeren Weg (<code>rb</code>/<code>rrb</code>) nach oben drehen, <code>pa</code>. So füllt sich a von der größten Zahl (unten) bis zur kleinsten (oben).</figcaption>
+      </figure>
+      <h3>Warum O(n√n)?</h3>
+      <ul>
+        <li><b>Phase 1:</b> Eine Zahl wird höchstens etwa n/k mal mit <code>ra</code> übersprungen, bevor das Fenster sie erreicht. Für alle n Zahlen also etwa n · n/k Züge.</li>
+        <li><b>Phase 2:</b> Die gesuchte größte Zahl liegt etwa höchstens k Plätze von einem Ende von b entfernt, also etwa n · k Züge.</li>
+        <li>Mit k ≈ √n werden beide Terme ≈ n√n. Der Faktor 3/2 ist ein ausprobierter Feinschliff.</li>
+      </ul>
+      <p>Gemessen: im Schnitt <b>575</b> Züge für 100 Zahlen und <b>5043</b> für 500 (20 zufällige Eingaben, alle <code>OK</code>). Auf zufälligen Eingaben ist das unser bester Algorithmus.</p>
+      <aside class="note merke"><b>Merke</b>
+        <p>Chunk Sort = Phase 1 grob vorsortieren (nach b, kleine nach unten), Phase 2 immer die größte zurückholen. Fenster ≈ √n balanciert beide Phasen.</p>
+      </aside>
+    </section>
+
+    <!-- 4.10 -->
+    <section class="topic" id="radix-sort">
+      <h2><span class="num">4.10</span> --complex: Binärer Radix Sort, O(n log n)</h2>
+      <p><b>Radix Sort</b> vergleicht keine Zahlen miteinander. Er sortiert nach einer Ziffer nach der anderen. Im Binärsystem gibt es nur die Ziffern 0 und 1 – und wir haben genau zwei Stacks. Das passt.</p>
+      <p><b>LSD</b> heißt „least significant digit first“: Man beginnt mit dem Bit ganz rechts (Wert 1), dann das nächste (Wert 2) und so weiter.</p>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/sort_complex.c" data-lines="15-23">
+<pre><code>int	count_bits(int maximum)
+{
+	int	lines;
+
+	lines = 0;
+	while ((1 &lt;&lt; lines) &lt;= maximum)
+		lines++;
+	return (lines);
+}</code></pre>
+        <figcaption><b>count_bits:</b> Wie viele Bits braucht die größte Zahl? Erhöhe <code>lines</code>, solange 2<sup>lines</sup> ≤ maximum ist. Für maximum = 499 ergibt das 9 (2⁹ = 512).</figcaption>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/sort_complex.c" data-lines="25-50">
+<pre><code>void	sort_complex(t_push_swap *version)
+{
+	int	j;
+	int	counter;
+	int	lines;
+
+	lines = count_bits(version-&gt;a.size - 1);
+	j = 0;
+	while (j &lt; lines)
+	{
+		counter = version-&gt;a.size;
+		while (counter &gt; 0)
+		{
+			if (((version-&gt;a.val[0] &gt;&gt; j) &amp; 1) == 0)
+			{
+				do_op(version, PB);
+			}
+			else
+				do_op(version, RA);
+			counter--;
+		}
+		while (version-&gt;b.size &gt; 0)
+			do_op(version, PA);
+		j++;
+	}
+}</code></pre>
+        <figcaption><b>sort_complex:</b> Für jedes Bit <code>j</code>: jede Zahl in a genau einmal anschauen. Bit = 0 → <code>pb</code>, Bit = 1 → <code>ra</code>. Danach alles aus b zurück. Weil die Ränge 0 … n-1 sind, ist <code>a.size - 1</code> die größte Zahl.</figcaption>
+      </figure>
+      <h3>Bit-Operationen kurz erklärt</h3>
+      <p><code>(x &gt;&gt; j) &amp; 1</code> liest Bit Nummer <code>j</code> von <code>x</code>: <code>&gt;&gt; j</code> schiebt die Zahl um j Stellen nach rechts, sodass das gewünschte Bit ganz rechts steht. <code>&amp; 1</code> löscht alle anderen Bits. Beispiel: 6 = <code>110</code>₂. Bit 0 ist 0, Bit 1 ist 1, Bit 2 ist 1. <code>1 &lt;&lt; lines</code> ist 2<sup>lines</sup>.</p>
+      <h3>Ein Durchlauf von Hand</h3>
+      <figure class="code" data-lang="c">
+<pre><code>./push_swap --complex 3 1 2      Ränge: 2 0 1  →  10₂ 00₂ 01₂
+
+Bit 0:  2 (…0) pb    0 (…0) pb    1 (…1) ra    → pa pa   a = 2 0 1
+Bit 1:  2 (1…) ra    0 (0…) pb    1 (0…) pb    → pa pa   a = 0 1 2  ✓</code></pre>
+      </figure>
+      <div class="out">pb
+pb
+ra
+pa
+pa
+ra
+pb
+pb
+pa
+pa</div>
+      <p>Der Schlüssel ist <b>Stabilität</b>: Zahlen mit gleichem Bit behalten ihre Reihenfolge aus dem vorigen Durchlauf. (<code>pb</code> dreht die Reihenfolge in b um, <code>pa</code> dreht sie zurück.) Nach Durchlauf j ist a nach den unteren j+1 Bits sortiert. Nach dem letzten Bit ist a ganz sortiert.</p>
+      <h3>Kosten</h3>
+      <p>Pro Bit: n Züge (jede Zahl ein <code>pb</code> oder <code>ra</code>) plus so viele <code>pa</code> wie Nullen. Bei ⌈log₂ n⌉ Bits sind das höchstens 2n · log₂ n Züge, also <b>O(n log n)</b>. Weil die Ränge immer 0 … n-1 sind, hängt die Zahl der Züge <b>nicht</b> von der Reihenfolge ab: 100 Zahlen kosten immer genau <b>1084</b>, 500 Zahlen immer <b>6784</b>.</p>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Radix Sort ist kurz, korrekt und erfüllt die geforderte Klasse O(n log n). Bei zufälligen 500 Zahlen ist er aber teurer als Chunk Sort (6784 gegen ca. 5043). Zufällige Eingaben haben eine Disorder um 0,5 – von fünf Läufen mit <code>--bench</code> lagen vier knapp darüber (z. B. 51,26 %) und gingen zu Radix, einer (47,93 %) zu Chunk Sort. Das erklärt den Adaptiv-Schnitt von 5831 Zügen.</p>
+        <p>Zur Einordnung: In der klassischen push_swap-Bewertung gelten für 500 Zahlen 5500 Züge als Grenze für die volle Punktzahl. Das ist hier eine bewusste Abwägung, weil das Subject für hohe Disorder ausdrücklich ein O(n log n)-Verfahren verlangt. Wenn du daran weiterarbeiten willst: Ein Turk-Algorithmus oder ein feinerer Chunk Sort wären die nächsten Schritte.</p>
+      </aside>
+      <aside class="note falle"><b>Falle: Radix auf Originalwerten</b>
+        <p>Ohne Ränge bräuchtest du bei großen Zahlen bis zu 32 Bits, und negative Zahlen haben im Zweierkomplement ein gesetztes oberstes Bit – sie würden <i>hinter</i> den positiven landen. Ränge lösen beides.</p>
+      </aside>
+    </section>
+
+    <!-- 4.11 -->
+    <section class="topic" id="komplexitaet-testen">
+      <h2><span class="num">4.11</span> Komplexität in Zügen, Benchmark und Testen</h2>
+      <p>Normalerweise misst man bei Sortierverfahren die Rechenschritte. In push_swap zählt nur, wie viele <b>Befehle</b> ausgegeben werden. Ein O(n)-teures <code>ra</code> in unserem Array-Stack ist trotzdem genau <b>ein</b> Zug. Die O-Notation beschreibt hier also, wie die Zahl der Züge mit n wächst.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Klasse</th><th>n = 100</th><th>n = 500</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>n log₂ n</td><td>≈ 664</td><td>≈ 4 483</td><td>pro Verdopplung von n etwas mehr als doppelt so viel</td></tr>
+          <tr><td>n √n</td><td>1 000</td><td>≈ 11 180</td><td>dazwischen</td></tr>
+          <tr><td>n²</td><td>10 000</td><td>250 000</td><td>pro Verdopplung viermal so viel</td></tr>
+        </tbody>
+      </table></div>
+      <p>Die Konstanten zählen in der Praxis aber mit: Chunk Sort (O(n√n)) schlägt bei 500 Zahlen unseren Radix Sort (O(n log n)), weil Radix pro Bit fast 2n Züge braucht. Die O-Klasse sagt etwas über das <i>Wachstum</i>, nicht über den Sieger bei einer festen Größe.</p>
+      <h3>Unsere Messung</h3>
+      <div class="tscroll"><table>
+        <thead><tr><th>Strategie</th><th>100 Zahlen (Ø / max)</th><th>500 Zahlen (Ø / max)</th></tr></thead>
+        <tbody>
+          <tr><td><code>--simple</code></td><td>1468 / 1639</td><td>32 404 / 33 716</td></tr>
+          <tr><td><code>--medium</code></td><td>575 / 604</td><td>5043 / 5223</td></tr>
+          <tr><td><code>--complex</code></td><td>1084 / 1084</td><td>6784 / 6784</td></tr>
+          <tr><td>adaptive</td><td>930 / 1084</td><td>5831 / 6784</td></tr>
+        </tbody>
+      </table></div>
+      <p>Je 20 zufällige Eingaben, jede einzelne mit <code>checker_linux</code> geprüft: 160 von 160 <code>OK</code>.</p>
+      <h3>Der Benchmark-Modus</h3>
+      <p>Mit <code>--bench</code> schreibt das Programm nach dem Sortieren einen Bericht auf <b>stderr</b>. stdout enthält weiterhin nur die Züge, daher stört es den checker nicht.</p>
+      <figure class="code" data-lang="c" data-mine data-file="push_swap/bench.c" data-lines="28-36">
+<pre><code>static void	put_percent(int bp)
+{
+	ft_putstr_fd("[bench] disorder: ", 2);
+	ft_putnbr_fd(bp / 100, 2);
+	ft_putchar_fd('.', 2);
+	ft_putchar_fd('0' + bp % 100 / 10, 2);
+	ft_putchar_fd('0' + bp % 10, 2);
+	ft_putstr_fd("%\n", 2);
+}</code></pre>
+        <figcaption><b>put_percent</b> (Areej): Basispunkte als Prozent mit zwei Nachkommastellen, ohne Gleitkomma. <code>bp / 100</code> ist der ganze Teil, <code>bp % 100 / 10</code> und <code>bp % 10</code> sind die zwei Nachkommaziffern – so wird aus 5 korrekt <code>0.05%</code> und nicht <code>0.5%</code>.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c">
+<pre><code>./push_swap --bench 8 3 12 1 9 5 2 7 4 10 6 11 &gt; /dev/null</code></pre>
+      </figure>
+      <div class="out">[bench] disorder: 42.42%
+[bench] strategy: adaptive -&gt; medium, O(n*sqrt(n))
+[bench] total_ops: 38
+[bench] sa: 0 sb: 0 ss: 0 pa: 12 pb: 12 ra: 3 rb: 7 rr: 0 rra: 0 rrb: 4 rrr: 0</div>
+      <h3>Testen mit dem checker</h3>
+      <figure class="code" data-lang="c">
+<pre><code>ARG=$(shuf -i 1-1000 -n 500 | tr '\n' ' ')
+./push_swap $ARG | ./checker_linux $ARG      # OK oder KO
+./push_swap $ARG | wc -l                     # Anzahl der Züge
+./push_swap 1 2 3 | wc -l                    # sortiert: muss 0 sein
+valgrind --leak-check=full ./push_swap $ARG &gt; /dev/null</code></pre>
+        <figcaption><b>Testschleife:</b> Wichtig ist, dass <code>$ARG</code> bei beiden Programmen <i>identisch</i> ist. <code>shuf -n</code> liefert keine Duplikate.</figcaption>
+      </figure>
+      <p>Systematisch testen heißt: nicht nur zufällige Listen. Teste alle Permutationen kleiner Größen (3, 4, 5), schon sortierte Eingaben, umgekehrt sortierte (Disorder 100 %), fast sortierte (Disorder nahe 0, landet bei Selection Sort) und jede Fehlerart aus 4.3.</p>
+      <aside class="note falle"><b>Falle: Ausgabe auf stdout verschmutzen</b>
+        <p>Jede zusätzliche Zeile auf stdout – Debug-<code>printf</code>, Benchmark-Text, eine Leerzeile – liest der checker als Befehl und antwortet mit <code>Error</code>. Darum geht der Benchmark auf stderr.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Komplexität in push_swap = Wachstum der <b>Zugzahl</b>. O-Klasse und tatsächliche Zugzahl bei n = 500 sind zwei verschiedene Fragen. Immer mit checker <i>und</i> <code>wc -l</code> <i>und</i> valgrind prüfen.</p>
+      </aside>
+    </section>
+
+    <section class="fehler" id="fallen">
+      <span class="kicker">Häufige Fehler und Fallen</span>
+      <h2>Darauf achten</h2>
+      <ol>
+        <li><b>Ausgabe bei sortierter Eingabe</b>Schon sortiert (oder nur eine Zahl) → <i>gar nichts</i> ausgeben. Auch kein <code>pb pa</code> zur Sicherheit.</li>
+        <li><b>Error auf stdout</b>Fehlermeldungen gehören auf stderr (fd 2), sonst verwirrst du den checker.</li>
+        <li><b>Überlauf übersehen</b><code>atoi</code> in ein <code>int</code> läuft bei <code>2147483648</code> still über. In einem <code>long</code> lesen und früh abbrechen.</li>
+        <li><b>"-" und "+" als Zahl akzeptieren</b>Ein Vorzeichen ohne Ziffer ist keine Zahl. Nach dem Vorzeichen muss mindestens eine Ziffer folgen.</li>
+        <li><b>Duplikate als Text vergleichen</b><code>"0"</code> und <code>"-0"</code> sind verschiedene Strings, aber dieselbe Zahl. Erst umwandeln, dann vergleichen.</li>
+        <li><b>Leerer String</b><code>./push_swap ""</code> darf nicht abstürzen und nicht still sortieren. Bei uns: <code>Error</code>.</li>
+        <li><b>Index statt Wert merken</b>Nach jedem <code>ra</code>/<code>rra</code> verschieben sich alle Indizes. Wer „rotiere bis Index 0“ schreibt, rotiert ewig.</li>
+        <li><b>reverse rotate vorwärts kopieren</b>Beim Verschieben nach hinten musst du die Schleife rückwärts laufen lassen, sonst überschreibst du jedes Element mit demselben Wert.</li>
+        <li><b>Leaks im Fehlerfall</b>Gerade die frühen Ausstiege (zweites Argument kaputt, Duplikat am Ende) vergessen gern, <code>ft_split</code>-Wörter oder den Puffer freizugeben. Teste Fehlerläufe mit valgrind.</li>
+      </ol>
+    </section>
+
+    <section class="spick" id="spickzettel">
+      <span class="kicker">Zum Nachschlagen</span>
+      <h2>Spickzettel</h2>
+      <div class="card tscroll"><table>
+        <thead><tr><th>Befehl</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>sa</td><td>Obere zwei von a tauschen (nichts bei &lt; 2 Elementen)</td></tr>
+          <tr><td>sb</td><td>Obere zwei von b tauschen</td></tr>
+          <tr><td>ss</td><td><code>sa</code> und <code>sb</code> gleichzeitig (1 Zug)</td></tr>
+          <tr><td>pa</td><td>Oberstes von b nach oben auf a (nichts, wenn b leer)</td></tr>
+          <tr><td>pb</td><td>Oberstes von a nach oben auf b (nichts, wenn a leer)</td></tr>
+          <tr><td>ra</td><td>a nach oben rotieren: oberstes wird unterstes</td></tr>
+          <tr><td>rb</td><td>b nach oben rotieren</td></tr>
+          <tr><td>rr</td><td><code>ra</code> und <code>rb</code> gleichzeitig (1 Zug)</td></tr>
+          <tr><td>rra</td><td>a nach unten rotieren: unterstes wird oberstes</td></tr>
+          <tr><td>rrb</td><td>b nach unten rotieren</td></tr>
+          <tr><td>rrr</td><td><code>rra</code> und <code>rrb</code> gleichzeitig (1 Zug)</td></tr>
+        </tbody>
+      </table></div>
+      <div class="card tscroll"><table>
+        <thead><tr><th>Strategie</th><th>Idee · Klasse · Züge (Ø 100 / 500)</th></tr></thead>
+        <tbody>
+          <tr><td>sort_small</td><td>≤ 5 Zahlen, nur adaptive · 3 Zahlen ≤ 2, 5 Zahlen ≤ 10 Züge</td></tr>
+          <tr><td>--simple</td><td>Kleinste nach oben, <code>pb</code>, am Ende alles <code>pa</code> · O(n²) · 1468 / 32 404</td></tr>
+          <tr><td>--medium</td><td>Fenster k = ⌊√n⌋·3/2 nach b, größte zurück · O(n√n) · 575 / 5043</td></tr>
+          <tr><td>--complex</td><td>Pro Bit: 0 → <code>pb</code>, 1 → <code>ra</code>, dann alles <code>pa</code> · O(n log n) · 1084 / 6784</td></tr>
+          <tr><td>--adaptive</td><td>Disorder &lt; 0,2 simple · &lt; 0,5 medium · sonst complex</td></tr>
+          <tr><td>--bench</td><td>Disorder, Strategie, Zugzahlen auf stderr</td></tr>
+          <tr><td>Disorder</td><td>Anteil der Paare, bei denen die obere Zahl größer ist · 0 = sortiert, 1 = umgekehrt</td></tr>
+          <tr><td>Rang</td><td>Anzahl kleinerer Zahlen → Werte werden 0 … n-1</td></tr>
+          <tr><td>(x &gt;&gt; j) &amp; 1</td><td>Bit Nummer j von x</td></tr>
+          <tr><td>Error</td><td>auf stderr: keine Zahl, außerhalb int, Duplikat, <code>""</code>, unbekanntes Flag</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <nav class="pager" aria-label="Kapitel"></nav>
+  </article>
+</div>
+
+<footer><div class="wrap"><span>Lernbuch · Berke Alca · 42 Heilbronn</span><a href="./">Alle Kapitel</a></div></footer>
+<script src="lernbuch.js"></script>
+</body>
+</html>
