@@ -81,19 +81,18 @@ ValueError: invalid literal for int() with base 10: 'abc'</div>
     <section class="topic" id="try-except">
       <h2><span class="num">7.2</span> try / except</h2>
       <p>Code, der schiefgehen <i>kann</i>, kommt in einen <code>try</code>-Block. Direkt darunter steht im <code>except</code>-Block, was im Fehlerfall passieren soll. Läuft im <code>try</code> alles glatt, wird <code>except</code> übersprungen.</p>
-      <figure class="code" data-lang="python" data-mine data-file="python02/ex0/ft_first_exception.py" data-lines="1-14">
-<pre><code>def input_temperature(temp_str) -> int:
+      <figure class="code" data-lang="python" data-mine data-file="python02/ex0/ft_first_exception.py" data-lines="1-13">
+<pre><code>def input_temperature(temp_str: str) -> int:
     return int(temp_str)
 
 
-def test_temperature() -> int:
+def test_temperature() -> None:
     print("=== Garden Temperature ===\n")
     data = "25"
     print(f"Input data is '{data}'")
     try:
         value = input_temperature(data)
         print(f"Temperature is now {value}°C\n")
-        return value
     except ValueError as error:
         print(f"Caught input_temperature error: {error}\n")</code></pre>
         <figcaption><b>ex0:</b> <code>int()</code> wirft einen <code>ValueError</code>, wenn der Text keine Zahl ist. Der wird hier abgefangen und als Meldung ausgegeben, statt das Programm zu beenden.</figcaption>
@@ -119,8 +118,8 @@ else:
     print(f"Temperature is now {value}°C")   # läuft nur ohne Fehler</code></pre>
       </figure>
       <aside class="note mein"><b>Blick in meinen Code</b>
-        <p>In ex0 steht <code>return value</code> im ersten <code>try</code>. Weil <code>"25"</code> klappt, verlässt die Funktion sich dort schon – der zweite Test mit <code>"abc"</code> und die Zeile „All tests completed“ werden nie erreicht.</p>
-        <p>Besser: Kein <code>return</code> mitten in den Tests, oder die Tests in einer Schleife über <code>["25", "abc"]</code> laufen lassen.</p>
+        <p>In einer früheren Version stand <code>return value</code> im ersten <code>try</code>. Weil <code>"25"</code> klappt, hat die Funktion sich dort schon verlassen – der Test mit <code>"abc"</code> lief nie. Jetzt ist das <code>return</code> raus: Beide Tests laufen, und am Ende kommt „All tests completed“.</p>
+        <p>Merksatz daraus: Kein <code>return</code> mitten in einer Reihe von Tests.</p>
       </aside>
       <aside class="note merke"><b>Merke</b>
         <p>In <code>try</code> nur die Zeile(n), die wirklich fehlschlagen können. Fange nur den Fehlertyp ab, den du erwartest und sinnvoll behandeln kannst.</p>
@@ -132,11 +131,11 @@ else:
       <h2><span class="num">7.3</span> raise: Fehler selbst auslösen</h2>
       <p>Manchmal ist ein Wert technisch gültig, aber fachlich Unsinn: <code>int("100")</code> klappt, aber 100 °C überlebt keine Pflanze. Dann löst du selbst einen Fehler aus – mit <code>raise</code> und einer klaren Nachricht.</p>
       <figure class="code" data-lang="python" data-mine data-file="python02/ex1/ft_raise_exception.py" data-lines="1-7">
-<pre><code>def input_temperature(temp_str: None) -> int:
+<pre><code>def input_temperature(temp_str: str) -> int:
     value1: int = int(temp_str)
-    if value1 > 40 or value1 < 0:
+    if value1 > 40:
         raise ValueError(f"{value1}°C is too hot for plants (max 40°C)")
-    if value1 < 0:
+    if value1 &lt; 0:
         raise ValueError(f"{value1}°C is too cold for plants (min 0°C)")
     return value1</code></pre>
         <figcaption><b>ex1:</b> Die Funktion prüft den Bereich 0–40 °C und wirft einen <code>ValueError</code> mit passender Meldung. Der Aufrufer fängt ihn genauso ab wie den Fehler von <code>int()</code>.</figcaption>
@@ -149,8 +148,8 @@ else:
         <li>eigene Klasse (siehe 7.5), wenn es ein Fehler aus deinem Fachgebiet ist</li>
       </ul>
       <aside class="note mein"><b>Blick in meinen Code</b>
-        <p>Die erste Bedingung <code>value1 &gt; 40 or value1 &lt; 0</code> fängt auch die Kälte ab. Bei <code>-50</code> kommt deshalb „too hot“, und das zweite <code>if</code> wird nie erreicht. Richtig wäre nur <code>if value1 &gt; 40:</code> im ersten Fall.</p>
-        <p>Außerdem: Der Typ-Hinweis <code>temp_str: None</code> müsste <code>temp_str: str</code> sein. mypy würde das melden.</p>
+        <p>In einer früheren Version hieß die erste Bedingung <code>value1 &gt; 40 or value1 &lt; 0</code>. Die fing auch die Kälte ab, und bei <code>-50</code> kam „too hot“. Jetzt prüft das erste <code>if</code> nur <code>value1 &gt; 40</code>, und <code>-50</code> landet richtig bei „too cold“.</p>
+        <p>Auch der Typ-Hinweis ist korrigiert: <code>temp_str: str</code> statt <code>temp_str: None</code>.</p>
       </aside>
       <aside class="note merke"><b>Merke</b>
         <p><code>raise FehlerTyp("Nachricht")</code> beendet die Funktion sofort, genau wie ein <code>return</code> – nur dass der Aufrufer einen Fehler statt eines Werts bekommt.</p>
@@ -179,16 +178,16 @@ else:
             print("Operation completed successfully\n")
             data += 1
         except ValueError as error:
-            print(f"Caught ValueError: {error}\n")
+            print(f"Caught ValueError: {error}")
             data += 1
         except ZeroDivisionError as error:
-            print(f"Caught ZeroDivisionError: {error}\n")
+            print(f"Caught ZeroDivisionError: {error}")
             data += 1
         except FileNotFoundError as error:
-            print(f"Caught FileNotFoundError: {error}\n")
+            print(f"Caught FileNotFoundError: {error}")
             data += 1
         except TypeError as error:
-            print(f"Caught TypeErorr: {error}\n")
+            print(f"Caught TypeError: {error}")
             data += 1</code></pre>
         <figcaption><b>ex2:</b> Jeder Fehlertyp bekommt seinen eigenen Block. Python nimmt den <b>ersten</b>, der passt.</figcaption>
       </figure>
@@ -202,10 +201,9 @@ else:
       <p>Fehlerklassen bilden einen Stammbaum. <code>FileNotFoundError</code> ist ein Kind von <code>OSError</code>, und alle stammen von <code>Exception</code> ab. Ein <code>except</code> fängt auch alle Kinder seiner Klasse. Steht <code>except Exception</code> oben, kommt kein Fehler mehr bei den spezielleren Blöcken darunter an. Also: <b>spezifisch zuerst, allgemein zuletzt.</b></p>
       <aside class="note mein"><b>Blick in meinen Code</b>
         <ul>
-          <li>Am Ende steht ein zweites <code>except ValueError</code>. Das wird nie erreicht, weil der erste <code>ValueError</code>-Block schon alles fängt.</li>
           <li><code>data += 1</code> steht in jedem Block. Mit einer <code>for data in range(5):</code>-Schleife braucht es das gar nicht – oder es gehört in <code>finally</code> (siehe 7.6).</li>
           <li>In <code>garden_operations</code> wären <code>elif</code> statt mehrerer <code>if</code> klarer: Nur ein Fall soll greifen.</li>
-          <li>Kleiner Tippfehler in der Ausgabe: „TypeErorr“.</li>
+          <li>Der Tippfehler „TypeErorr“ aus einer früheren Version ist behoben.</li>
         </ul>
       </aside>
       <aside class="note merke"><b>Merke</b>
@@ -297,12 +295,27 @@ Closing watering system</div>
       <figure class="code" data-lang="python" data-mine data-file="python02/ex4/ft_finally_block.py" data-lines="11-15">
 <pre><code>def water_plant(plant_name: str) -> None:
     if plant_name != plant_name.capitalize():
-        raise PlantError(f"Invalid plant name to water: {plant_name}")
+        raise PlantError(f"Invalid plant name to water: '{plant_name}'")
     else:
         print(f"Watering {plant_name}: [OK]")</code></pre>
       </figure>
+      <p>Und so sieht der <code>finally</code>-Teil in meinem ex4 aus:</p>
+      <figure class="code" data-lang="python" data-mine data-file="python02/ex4/ft_finally_block.py" data-lines="31-41">
+<pre><code>    print("Testing invalid plants...")
+    print("Opening watering system")
+    try:
+        water_plant("Tomato")
+        water_plant("lettuce")
+    except PlantError as e:
+        print(f"Caught PlantError: {e}")
+        print(".. ending tests and returning to main")
+        return
+    finally:
+        print("Closing watering system\n")</code></pre>
+        <figcaption><b>ex4:</b> <code>"lettuce"</code> ist klein geschrieben, also wirft <code>water_plant</code> einen <code>PlantError</code>. Der <code>except</code>-Block endet mit <code>return</code>, aber <code>finally</code> läuft trotzdem noch.</figcaption>
+      </figure>
       <aside class="note mein"><b>Blick in meinen Code</b>
-        <p>In meiner ex4 fehlt der <code>finally</code>-Block noch, und der Test steht ohne <code>if __name__ == "__main__":</code> direkt in der Datei. Die Datei heißt aber <code>ft_finally_block.py</code> – genau das ist der Kern der Übung. Das Beispiel oben zeigt, wie es vollständig aussieht.</p>
+        <p>Jetzt hat meine ex4 ihren <code>finally</code>-Block, und der Test steht unter <code>if __name__ == "__main__":</code>. Spannend: Im <code>except</code> steht ein <code>return</code> – trotzdem läuft <code>finally</code> vorher noch und gibt „Closing watering system“ aus.</p>
       </aside>
       <aside class="note bruecke"><b>Aus C kennst du …</b>
         <p>In C musstest du bei jedem Fehlerausgang selbst <code>free()</code> und <code>close()</code> aufrufen, sonst gab es Leaks (siehe <a href="get_next_line.html">get_next_line</a>). <code>finally</code> nimmt dir das ab: ein Ort fürs Aufräumen, egal welcher Weg.</p>
