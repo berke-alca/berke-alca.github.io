@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>get_next_line – Lernbuch</title>
+<meta name="description" content="Lernbuch von Berke Alca: get_next_line – eine Datei Zeile für Zeile lesen mit read(), einem static Puffer und sauberer Speicherverwaltung.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="lernbuch.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="../">Berke Alca</a>
+    <span class="crumb">/ <a href="./">Lernbuch</a> / get_next_line</span>
+    <span class="sp"></span>
+    <button class="tb" id="theme" type="button" aria-label="Hell / Dunkel"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="display:block"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="progress"></div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="Inhalt"><span class="kicker">Inhalt</span><ol></ol></nav>
+
+  <article class="kapitel" data-kapitel="get_next_line">
+    <header class="khead">
+      <span class="kicker">Kapitel 02 · C</span>
+      <h1>get_next_line</h1>
+      <p class="lead">Eine Datei Zeile für Zeile lesen. Klingt einfach, aber <code>read()</code> kennt keine Zeilen, nur Bytes. Damit nichts verloren geht, brauchst du einen Puffer, der zwischen zwei Funktionsaufrufen überlebt – und einen genauen Plan, wer welchen Speicher wieder freigibt.</p>
+      <ul class="facts">
+        <li>Sprache <b>C</b></li>
+        <li>Norm <b>Norminette</b></li>
+        <li>Makro <b>BUFFER_SIZE</b></li>
+        <li>Dateien <b>3</b></li>
+        <li class="ok">✅ bestanden</li>
+      </ul>
+    </header>
+
+    <details class="toc-m"><summary>Inhalt</summary><ol></ol></details>
+
+    <section class="glance">
+      <span class="kicker">Auf einen Blick</span>
+      <h2>Worum es im Subject geht</h2>
+      <p>Du schreibst eine Funktion <code>char *get_next_line(int fd)</code>. Jeder Aufruf gibt die nächste Zeile aus dem File Descriptor <code>fd</code> zurück, inklusive des <code>\n</code> am Ende (außer die letzte Zeile hat keins). Gibt es nichts mehr zu lesen oder geht etwas schief, kommt <code>NULL</code>. Erlaubt sind nur <code>read</code>, <code>malloc</code> und <code>free</code>; libft und <code>lseek</code> sind verboten. Die Puffergröße wird beim Kompilieren mit <code>-D BUFFER_SIZE=n</code> festgelegt.</p>
+      <ul>
+        <li>Was ein File Descriptor ist und woher er kommt</li>
+        <li>Wie <code>read()</code> arbeitet und was seine Rückgabewerte bedeuten</li>
+        <li>Was <code>static</code> mit einer lokalen Variable macht: lange Lebensdauer, kleine Sichtbarkeit</li>
+        <li>Einen „Stash“ führen: Reste zwischen den Aufrufen aufbewahren</li>
+        <li>Eine Zeile ausschneiden und den Rest behalten, ohne ein Byte zu verlieren</li>
+        <li>Speicher sauber verwalten: Wer <code>malloc</code>t, wer <code>free</code>t?</li>
+        <li>Mit Makros zur Compile-Zeit arbeiten (<code>-D</code>) und Extremwerte testen</li>
+        <li>EOF und Fehler sauber unterscheiden, Randfälle abdecken</li>
+      </ul>
+      <p class="src">Grundlage: meine Lösung in <a href="https://github.com/berke-alca/CoreCurriculum/tree/main/get_next_line" target="_blank" rel="noopener">CoreCurriculum/get_next_line</a> und das Subject des Projekts. Alle Ausgaben unten stammen aus echten Testläufen mit meinem Code.</p>
+    </section>
+
+    <!-- 2.1 -->
+    <section class="topic" id="aufgabe">
+      <h2><span class="num">2.1</span> Die Aufgabe: eine Zeile pro Aufruf</h2>
+      <p>So wird <code>get_next_line</code> benutzt: Du rufst es in einer Schleife auf, bis <code>NULL</code> kommt. Jede zurückgegebene Zeile ist frisch mit <code>malloc</code> angelegt – der <b>Aufrufer</b> muss sie mit <code>free</code> freigeben.</p>
+      <figure class="code" data-lang="c">
+<pre><code>#include &lt;stdio.h&gt;
+#include &lt;fcntl.h&gt;
+#include "get_next_line.h"
+
+int	main(void)
+{
+	int		fd;
+	char	*line;
+
+	fd = open("two.txt", O_RDONLY);
+	line = get_next_line(fd);
+	while (line != NULL)
+	{
+		printf("%s", line);
+		free(line);                 /* die Zeile gehört dem Aufrufer */
+		line = get_next_line(fd);
+	}
+	close(fd);
+	return (0);
+}</code></pre>
+        <figcaption>Ein typisches <code>main</code> zum Testen. <code>two.txt</code> enthält <code>Hallo\nWelt\n</code>.</figcaption>
+      </figure>
+      <div class="out">Hallo
+Welt</div>
+      <h3>Die Regeln aus dem Subject</h3>
+      <ul>
+        <li><b>Rückgabe:</b> die gelesene Zeile <i>mit</i> <code>\n</code>. Nur wenn die Datei ohne <code>\n</code> endet, hat die letzte Zeile keins.</li>
+        <li><b><code>NULL</code></b> bei Dateiende (EOF) <i>und</i> bei Fehlern.</li>
+        <li><b>Erlaubte Funktionen:</b> <code>read</code>, <code>malloc</code>, <code>free</code>. Keine libft, kein <code>lseek</code>.</li>
+        <li><b>Dateien:</b> <code>get_next_line.c</code>, <code>get_next_line_utils.c</code>, <code>get_next_line.h</code>.</li>
+        <li><b>Puffergröße:</b> kommt per <code>-D BUFFER_SIZE=n</code>; dein Code muss mit und ohne diesen Schalter kompilieren.</li>
+        <li><b>Globale Variablen</b> sind verboten – <code>static</code>-Variablen sind erlaubt (und nötig).</li>
+        <li>Lesen von <code>stdin</code> (fd 0) soll genauso klappen wie aus einer Datei. Binärdateien müssen nicht sinnvoll funktionieren.</li>
+      </ul>
+      <h3>Mein Header</h3>
+      <figure class="code" data-lang="c" data-mine data-file="get_next_line/get_next_line.h" data-lines="14-31">
+<pre><code>#ifndef GET_NEXT_LINE_H
+# define GET_NEXT_LINE_H
+
+# include &lt;stdlib.h&gt;
+# include &lt;unistd.h&gt;
+
+# ifndef BUFFER_SIZE
+#  define BUFFER_SIZE 42
+# endif
+
+char	*get_next_line(int fd);
+size_t	ft_strlen(const char *text);
+char	*ft_strchr(const char *s, int c);
+char	*ft_strjoin(char *s1, char const *s2);
+char	*extract_line(char *stash);
+char	*trim_stash(char *stash);
+
+#endif</code></pre>
+        <figcaption>Include-Guard, ein Standardwert für <code>BUFFER_SIZE</code> (siehe 2.8) und die Prototypen. Die drei String-Helfer musste ich selbst schreiben, weil libft hier nicht erlaubt ist.</figcaption>
+      </figure>
+      <h3>Der Plan in drei Schritten</h3>
+      <ol>
+        <li><b>Lesen:</b> Blöcke von <code>BUFFER_SIZE</code> Bytes lesen und an den Stash hängen, bis ein <code>\n</code> darin ist oder die Datei zu Ende ist.</li>
+        <li><b>Ausschneiden:</b> alles bis einschließlich zum ersten <code>\n</code> in einen neuen String kopieren – das ist die Zeile.</li>
+        <li><b>Rest behalten:</b> nur das, was nach dem <code>\n</code> kommt, bleibt im Stash für den nächsten Aufruf.</li>
+      </ol>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>get_next_line</code> liefert pro Aufruf genau eine Zeile als neuen Heap-String. <code>NULL</code> heißt: fertig oder Fehler. Jede Zeile musst du selbst <code>free</code>n.</p>
+      </aside>
+    </section>
+
+    <!-- 2.2 -->
+    <section class="topic" id="file-descriptor">
+      <h2><span class="num">2.2</span> File Descriptors</h2>
+      <p>Ein <b>File Descriptor</b> (kurz <b>fd</b>) ist einfach eine kleine nicht-negative Ganzzahl. Sie ist ein Index in eine Tabelle, die das Betriebssystem für jeden Prozess führt. Hinter jedem Eintrag steckt etwas, aus dem man lesen oder in das man schreiben kann: eine Datei, das Terminal, eine Pipe, ein Netzwerk-Socket.</p>
+      <p>Drei fds sind beim Programmstart schon offen:</p>
+      <table>
+        <thead><tr><th>fd</th><th>Name</th><th>Normalerweise</th></tr></thead>
+        <tbody>
+          <tr><td><code>0</code></td><td>stdin</td><td>Tastatur / was per <code>|</code> oder <code>&lt;</code> reinkommt</td></tr>
+          <tr><td><code>1</code></td><td>stdout</td><td>Terminal-Ausgabe</td></tr>
+          <tr><td><code>2</code></td><td>stderr</td><td>Terminal, für Fehlermeldungen</td></tr>
+        </tbody>
+      </table>
+      <p>Neue fds bekommst du mit <code>open()</code>. Es gibt immer die <b>kleinste freie</b> Nummer zurück – meistens also <code>3</code> – oder <code>-1</code>, wenn es nicht klappt (Datei fehlt, keine Rechte …).</p>
+      <figure class="code" data-lang="c">
+<pre><code>#include &lt;fcntl.h&gt;     /* open, O_RDONLY */
+#include &lt;unistd.h&gt;    /* read, close */
+
+int	fd;
+
+fd = open("text.txt", O_RDONLY);   /* z. B. 3, oder -1 bei Fehler */
+if (fd == -1)
+	return (1);
+/* ... lesen ... */
+close(fd);                         /* Eintrag in der Tabelle wieder frei */</code></pre>
+      </figure>
+      <p>Wichtig für get_next_line: Das Betriebssystem merkt sich zu jedem offenen fd eine <b>Leseposition</b> (den „Offset“). Jedes <code>read()</code> schiebt sie weiter. Du kannst nicht zurückspulen (<code>lseek</code> ist verboten). Was du einmal gelesen hast, musst du also selbst aufheben – das ist der Grund für den Stash.</p>
+      <h3>Ungültige fds</h3>
+      <p>Meine Funktion prüft am Anfang <code>fd &lt; 0</code>. Das fängt das <code>-1</code> von einem fehlgeschlagenen <code>open</code> ab. Ein fd wie <code>42</code>, der zwar positiv, aber nicht geöffnet ist, fällt erst beim <code>read()</code> auf: Das gibt dann <code>-1</code> zurück (siehe 2.3).</p>
+      <aside class="note bruecke"><b>Verbindung zu libft und ft_printf</b>
+        <p>Die <code>ft_putchar_fd</code>-Familie aus <a href="libft.html">libft</a> schreibt mit <code>write(fd, …)</code> – das Gegenstück zu <code>read(fd, …)</code>. Und <a href="ft_printf.html">ft_printf</a> schreibt alles auf fd <code>1</code>.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>fd = Nummer für eine offene „Datei“. 0 = stdin, 1 = stdout, 2 = stderr. <code>open</code> gibt <code>-1</code> bei Fehler. Die Leseposition gehört zum fd und läuft nur vorwärts.</p>
+      </aside>
+    </section>
+
+    <!-- 2.3 -->
+    <section class="topic" id="read">
+      <h2><span class="num">2.3</span> read() und seine Rückgabewerte</h2>
+      <p>Der Prototyp lautet <code>ssize_t read(int fd, void *buf, size_t count);</code>. <code>read</code> versucht, bis zu <code>count</code> Bytes aus <code>fd</code> in <code>buf</code> zu kopieren. Entscheidend ist der Rückgabewert:</p>
+      <table>
+        <thead><tr><th>Rückgabe</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td><code>&gt; 0</code></td><td>So viele Bytes wurden gelesen. Kann <b>weniger</b> sein als <code>count</code> (Dateiende naht, Terminal liefert nur eine Zeile, Pipe hat gerade nicht mehr).</td></tr>
+          <tr><td><code>0</code></td><td>Dateiende (EOF). Es kommt nichts mehr.</td></tr>
+          <tr><td><code>-1</code></td><td>Fehler (ungültiger fd, fd ist ein Ordner, …). Der Inhalt von <code>buf</code> ist dann wertlos.</td></tr>
+        </tbody>
+      </table>
+      <p>Darum ist der Typ <code>ssize_t</code> (das „s“ steht für <i>signed</i>): Er muss Bytezahlen <i>und</i> <code>-1</code> darstellen können. Ein <code>size_t</code> könnte das nicht.</p>
+      <h3>read() kennt keine Strings</h3>
+      <p><code>read</code> schreibt nur rohe Bytes. Es hängt <b>kein</b> <code>'\0'</code> an. Willst du den Puffer wie einen String benutzen (mit <code>ft_strlen</code>, <code>ft_strchr</code> …), musst du das selbst tun – und dafür einen Platz mehr reservieren.</p>
+      <figure class="code" data-lang="c" data-mine data-file="get_next_line/get_next_line.c" data-lines="15-38">
+<pre><code>static char	*read_to_stash(int fd, char *stash)
+{
+	char	*buffer;
+	ssize_t	bytes;
+
+	buffer = malloc(BUFFER_SIZE + 1);
+	if (!buffer)
+		return (NULL);
+	bytes = 1;
+	while (bytes &gt; 0 &amp;&amp; !ft_strchr(stash, '\n'))
+	{
+        bytes = read(fd, buffer, BUFFER_SIZE);
+        if (bytes == -1)
+        {
+            free (buffer);
+            free (stash);
+            return (NULL);
+        }
+        buffer[bytes] = '\0';
+        stash = ft_strjoin(stash, buffer);
+	}
+	free(buffer);
+	return (stash);
+}</code></pre>
+        <figcaption><b>read_to_stash:</b> <code>BUFFER_SIZE + 1</code> Bytes für den Puffer, damit nach <code>read</code> noch Platz für <code>buffer[bytes] = '\0'</code> ist. Gelesen wird, solange <code>read</code> Daten liefert und noch kein <code>\n</code> im Stash ist.</figcaption>
+      </figure>
+      <h3>Die Schleife genau gelesen</h3>
+      <ul>
+        <li><code>bytes = 1;</code> ist ein Trick, damit die <code>while</code>-Bedingung beim ersten Mal wahr ist.</li>
+        <li><code>!ft_strchr(stash, '\n')</code>: Steht schon ein <code>\n</code> im Stash (Rest vom letzten Aufruf), wird <b>gar nicht</b> gelesen. Das spart <code>read</code>-Aufrufe und ist wichtig, wenn ein Block mehrere Zeilen enthielt.</li>
+        <li>Bei <code>-1</code> wird <b>beides</b> freigegeben, Puffer und Stash, und <code>NULL</code> zurückgegeben. Die alten Daten sind nach einem Lesefehler ohnehin unbrauchbar.</li>
+        <li>Bei <code>0</code> wird <code>buffer[0] = '\0'</code>, ein leerer String wird angehängt, und die Schleife endet. Was im Stash steht, ist dann der Rest der Datei.</li>
+        <li>Der Puffer selbst lebt nur während dieses einen Aufrufs: <code>free(buffer)</code> am Ende.</li>
+      </ul>
+      <aside class="note falle"><b>Falle</b>
+        <p><code>buffer[bytes] = '\0'</code> <i>vor</i> der Prüfung auf <code>-1</code> wäre ein Schreibzugriff auf <code>buffer[-1]</code>. Mein Code prüft richtig herum: erst <code>-1</code> abfangen, dann terminieren.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>read</code> gibt Anzahl Bytes, <code>0</code> (EOF) oder <code>-1</code> (Fehler). Es terminiert nichts – also <code>BUFFER_SIZE + 1</code> reservieren und selbst <code>'\0'</code> setzen.</p>
+      </aside>
+    </section>
+
+    <!-- 2.4 -->
+    <section class="topic" id="static">
+      <h2><span class="num">2.4</span> static: Lebensdauer vs. Sichtbarkeit</h2>
+      <p>Eine normale lokale Variable lebt auf dem <b>Stack</b>: Sie entsteht beim Funktionsaufruf und verschwindet beim <code>return</code>. Beim nächsten Aufruf ist der alte Wert weg. Für get_next_line wäre das tödlich – der Rest nach dem <code>\n</code> wäre verloren.</p>
+      <p>Das Schlüsselwort <code>static</code> vor einer lokalen Variable ändert ihre <b>Lebensdauer</b>: Sie lebt so lange wie das ganze Programm und behält ihren Wert zwischen den Aufrufen. Ihre <b>Sichtbarkeit</b> bleibt aber lokal: Nur diese Funktion kann sie mit Namen ansprechen.</p>
+      <figure class="code" data-lang="c">
+<pre><code>int	count_calls(void)
+{
+	static int	n;      /* startet automatisch mit 0 */
+	int			x = 0;  /* jedes Mal neu */
+
+	n++;
+	x++;
+	return (n * 10 + x);
+}
+/* count_calls() -&gt; 11, dann 21, dann 31 ... */</code></pre>
+      </figure>
+      <div class="tscroll"><table>
+        <thead><tr><th></th><th>lokal</th><th>lokal + static</th><th>global</th></tr></thead>
+        <tbody>
+          <tr><td>Lebensdauer</td><td>ein Aufruf</td><td>ganzes Programm</td><td>ganzes Programm</td></tr>
+          <tr><td>Sichtbar in</td><td>der Funktion</td><td>der Funktion</td><td>überall</td></tr>
+          <tr><td>Startwert</td><td>Müll, wenn nicht gesetzt</td><td><code>0</code> / <code>NULL</code></td><td><code>0</code> / <code>NULL</code></td></tr>
+          <tr><td>Speicherort</td><td>Stack</td><td>Datensegment (.bss)</td><td>Datensegment</td></tr>
+          <tr><td>Im Subject</td><td>erlaubt</td><td>erlaubt</td><td>verboten</td></tr>
+        </tbody>
+      </table></div>
+      <figure class="code" data-lang="c" data-mine data-file="get_next_line/get_next_line.c" data-lines="40-53">
+<pre><code>char *get_next_line(int fd)
+{
+	static char	*stash;
+	char		*line;
+
+	if (fd &lt; 0 || BUFFER_SIZE &lt;= 0)
+		return (NULL);
+	stash = read_to_stash(fd, stash);   // liest bis erste slash n, kann aebr auch merhere dann sein wegen buffer size oder sogar zuende
+	if (!stash)
+		return (NULL);
+	line = extract_line(stash);         // kopiert die erste Zeile aus stash bis genau zum ersten slash n
+	stash = trim_stash(stash);          // stash = nur noch der Rest nach \n
+    return (line);
+}</code></pre>
+        <figcaption><b>get_next_line:</b> <code>static char *stash</code> ist beim allerersten Aufruf automatisch <code>NULL</code>. Danach zeigt er auf den Rest vom letzten Mal (oder ist wieder <code>NULL</code>, wenn nichts übrig war).</figcaption>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Die Logik ist schön kurz: prüfen, lesen, ausschneiden, kürzen. Zwei Kleinigkeiten zur Form: Die <code>//</code>-Kommentare stehen <i>im</i> Funktionsrumpf, und einige Zeilen sind mit Leerzeichen statt Tabs eingerückt (z. B. <code>return (line);</code> und der Block in der Leseschleife). Beides verbietet die Norm; in der Abgabe sollte so etwas nicht stehen. Die Erklärungen passen besser in einen Kommentar über der Funktion oder ins README.</p>
+      </aside>
+      <p>Beachte: Nur der <b>Zeiger</b> <code>stash</code> ist <code>static</code>. Der Text, auf den er zeigt, liegt auf dem Heap (mit <code>malloc</code> angelegt). Genau deshalb muss jede Funktion, die den Stash ersetzt, den alten Heap-Block freigeben – sonst verliert man ihn (siehe 2.7).</p>
+      <h3>Das zweite static: bei Funktionen</h3>
+      <p>In meinem Code steht auch <code>static char *read_to_stash(...)</code>. Vor einer <b>Funktion</b> (oder einer Variable außerhalb von Funktionen) bedeutet <code>static</code> etwas anderes: Die Funktion ist nur in <i>dieser .c-Datei</i> sichtbar. Ein anderes File kann sie nicht aufrufen, und es gibt keinen Namenskonflikt, falls dort auch eine <code>read_to_stash</code> existiert. Ein Hilfsbaustein, der niemanden sonst etwas angeht.</p>
+      <aside class="note falle"><b>Falle</b>
+        <p>Weil der Stash das Programm überlebt, wird er auch nicht automatisch aufgeräumt. Hört der Aufrufer vor EOF auf zu lesen, bleibt der Rest im Speicher (siehe 2.7). Und es gibt nur <b>einen</b> Stash für alle fds (siehe 2.10).</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>static</code> lokal = lebt ewig, sichtbar nur in der Funktion, startet bei 0/<code>NULL</code>. <code>static</code> vor einer Funktion = nur in dieser Datei sichtbar.</p>
+      </aside>
+    </section>
+
+    <!-- 2.5 -->
+    <section class="topic" id="stash">
+      <h2><span class="num">2.5</span> Der Stash: Daten sammeln</h2>
+      <p>Der <b>Stash</b> (englisch für „Versteck, Vorrat“) ist ein Heap-String, in dem alles liegt, was schon gelesen, aber noch nicht als Zeile zurückgegeben wurde. Jeder neue Block aus <code>read</code> wird hinten angehängt. Dafür gibt es <code>ft_strjoin</code>.</p>
+      <figure class="code" data-lang="c" data-mine data-file="get_next_line/get_next_line_utils.c" data-lines="45-72">
+<pre><code>char	*ft_strjoin(char *s1, char const *s2)
+{
+	char	*new_str;
+	size_t	laength_str1;
+	size_t	i;
+
+	i = 0;
+	laength_str1 = ft_strlen(s1);
+	new_str = malloc(laength_str1 + ft_strlen(s2) + 1);
+	if (!new_str)
+	{
+		free(s1);
+		return (NULL);
+	}
+	while (laength_str1 &gt; i)
+	{
+		new_str[i] = s1[i];
+		i++;
+	}
+	while (s2[i - laength_str1] != '\0')
+	{
+		new_str[i] = s2[i - laength_str1];
+		i++;
+	}
+	new_str[i] = '\0';
+	free(s1);
+	return (new_str);
+}</code></pre>
+        <figcaption><b>ft_strjoin:</b> Neuen Block in passender Größe holen, erst <code>s1</code>, dann <code>s2</code> hineinkopieren, terminieren – und dann den <b>alten</b> Stash <code>s1</code> freigeben.</figcaption>
+      </figure>
+      <p>Das <code>free(s1)</code> ist der wichtigste Unterschied zur libft-Version. Der Aufruf lautet <code>stash = ft_strjoin(stash, buffer);</code>. Der alte Stash wird durch einen neuen ersetzt. Ohne das <code>free</code> würde bei jedem Block der vorige Stash leaken. Weil <code>ft_strjoin</code> den alten Block „verbraucht“, kann der Aufrufer ihn einfach überschreiben.</p>
+      <p>Auch im Fehlerfall wird <code>s1</code> freigegeben. So gilt immer: Nach dem Aufruf gehört <code>s1</code> nicht mehr dem Aufrufer.</p>
+      <h3>NULL als „leerer Stash“</h3>
+      <p>Beim ersten Aufruf ist der Stash <code>NULL</code>. Statt das überall extra zu prüfen, sind meine Helfer <b>NULL-tolerant</b>:</p>
+      <figure class="code" data-lang="c" data-mine data-file="get_next_line/get_next_line_utils.c" data-lines="15-27">
+<pre><code>size_t	ft_strlen(const char *text)
+{
+	size_t	counter;
+
+	if (!text) //weil stash erste mal null ist
+		return (0); 
+	counter = 0;
+	while (text[counter] != '\0')
+	{
+		counter++;
+	}
+	return (counter);
+}</code></pre>
+        <figcaption><code>ft_strlen(NULL)</code> gibt <code>0</code> statt abzustürzen. Damit wird <code>ft_strjoin(NULL, buffer)</code> einfach zu einer Kopie von <code>buffer</code>.</figcaption>
+      </figure>
+      <figure class="code" data-lang="c" data-mine data-file="get_next_line/get_next_line_utils.c" data-lines="29-43">
+<pre><code>char	*ft_strchr(const char *s, int c)
+{
+	size_t	i;
+
+	if (!s)
+		return (NULL);
+	i = 0;
+	while (s[i] != '\0')
+	{
+		if ((unsigned char)s[i] == (unsigned char)c)
+			return ((char *)&amp;s[i]);
+		i++;
+	}
+	return (NULL);
+}</code></pre>
+        <figcaption><code>ft_strchr(NULL, '\n')</code> gibt <code>NULL</code> – „kein Zeilenumbruch gefunden“. Darum darf die Leseschleife in 2.3 schon beim ersten Durchlauf <code>ft_strchr(stash, '\n')</code> fragen.</figcaption>
+      </figure>
+      <h3>Durchgespielt</h3>
+      <p>Datei <code>Hallo\nWelt\n</code> (11 Bytes), kompiliert mit <code>BUFFER_SIZE=4</code>:</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Aufruf</th><th>read liefert</th><th>Stash danach</th><th>Rückgabe</th><th>Stash bleibt</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><code>"Hall"</code>, <code>"o\nWe"</code></td><td><code>"Hallo\nWe"</code></td><td><code>"Hallo\n"</code></td><td><code>"We"</code></td></tr>
+          <tr><td>2</td><td><code>"lt\n"</code> (nur 3)</td><td><code>"Welt\n"</code></td><td><code>"Welt\n"</code></td><td><code>NULL</code></td></tr>
+          <tr><td>3</td><td><code>0</code> (EOF)</td><td><code>""</code></td><td><code>NULL</code></td><td><code>NULL</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Im ersten Aufruf ist nach dem zweiten Block ein <code>\n</code> im Stash, also hört das Lesen auf – obwohl schon <code>"We"</code> von der nächsten Zeile mitgekommen ist. Genau dieses Stück muss den Aufruf überleben.</p>
+      <aside class="note bruecke"><b>Verbindung zu libft</b>
+        <p>Das sind deine alten Bekannten aus <a href="libft.html">libft</a>. Weil libft hier verboten ist, liegen sie neu in <code>get_next_line_utils.c</code> – leicht angepasst: NULL-tolerant und <code>ft_strjoin</code> mit <code>free(s1)</code>.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Muster <code>stash = join(stash, buffer)</code> funktioniert nur ohne Leak, wenn <code>join</code> den alten Stash freigibt – auch im Fehlerfall.</p>
+      </aside>
+    </section>
+
+    <!-- 2.6 -->
+    <section class="topic" id="ausschneiden">
+      <h2><span class="num">2.6</span> Zeile ausschneiden und Rest behalten</h2>
+      <p>Nach dem Lesen steht im Stash mindestens eine ganze Zeile (oder der letzte Rest der Datei). Jetzt kommen zwei Schritte: die Zeile kopieren und den Stash kürzen.</p>
+      <h3>Schritt 1: extract_line</h3>
+      <figure class="code" data-lang="c" data-mine data-file="get_next_line/get_next_line_utils.c" data-lines="74-98">
+<pre><code>char *extract_line(char *stash)
+{
+    char	*line;
+	size_t	i;
+	size_t	counter;
+
+    i = 0;
+    counter = 0;
+	if (!stash[0])
+		return (NULL);
+    while (stash[i] != '\0' &amp;&amp; stash[i] != '\n')
+        i++;
+    if (stash[i] == '\n')
+        i++;
+    line = malloc(i + 1);
+    if (!line)
+        return (NULL);
+    while(counter &lt; i)
+    {
+        line[counter] = stash[counter];
+        counter++;
+    }
+    line[i] = '\0';
+    return (line);
+}</code></pre>
+        <figcaption><b>extract_line:</b> <code>i</code> bis zum ersten <code>\n</code> (oder Ende) zählen, das <code>\n</code> mitnehmen, <code>i + 1</code> Bytes holen, kopieren, terminieren. Der Stash selbst bleibt unverändert.</figcaption>
+      </figure>
+      <ul>
+        <li><code>if (!stash[0]) return (NULL);</code> ist die <b>EOF-Erkennung</b>: Ist der Stash leer, gibt es keine Zeile mehr. Das passiert im dritten Aufruf aus der Tabelle in 2.5.</li>
+        <li><code>if (stash[i] == '\n') i++;</code> sorgt dafür, dass das <code>\n</code> zur Zeile gehört. Ohne <code>\n</code> (letzte Zeile ohne Umbruch) wird einfach alles genommen.</li>
+      </ul>
+      <h3>Schritt 2: trim_stash</h3>
+      <figure class="code" data-lang="c" data-mine data-file="get_next_line/get_next_line_utils.c" data-lines="100-127">
+<pre><code>char	*trim_stash(char *stash)
+{
+	char	*newline;
+	char	*rest;
+	size_t	i;
+
+    i = 0;
+    newline = ft_strchr(stash, '\n');   //pointer auf das erste \n in stash
+    if (newline == NULL || newline[i + 1] == '\0')
+    {
+        free (stash);
+        return (NULL);
+    }
+    rest = malloc(ft_strlen(newline) + 1);
+    if (!rest)
+    {
+        free (stash);
+        return (NULL);
+    }
+    while(newline[i] != '\0')
+    {
+        rest[i] = newline[i + 1];
+        i++;
+    }
+    rest[i] = '\0';
+    free (stash);
+    return (rest);
+}</code></pre>
+        <figcaption><b>trim_stash:</b> <code>newline</code> zeigt auf das erste <code>\n</code>. Alles ab <code>newline + 1</code> wird in einen neuen Block kopiert, der alte Stash wird freigegeben.</figcaption>
+      </figure>
+      <p>Drei Ausgänge, alle geben den alten Stash frei:</p>
+      <ol>
+        <li><b>Kein <code>\n</code></b> im Stash (letzte Zeile ohne Umbruch, oder leerer Stash) → es bleibt nichts übrig → <code>NULL</code>.</li>
+        <li><b><code>\n</code> ist das letzte Zeichen</b> (<code>newline[1] == '\0'</code>) → Rest wäre leer → auch <code>NULL</code> statt eines leeren Strings. Das spart einen <code>malloc</code>.</li>
+        <li>Sonst: Rest kopieren und zurückgeben.</li>
+      </ol>
+      <p>Die Kopierschleife ist geschickt: <code>rest[i] = newline[i + 1]</code> nimmt im letzten Durchlauf schon das <code>'\0'</code> des Stashs mit. Das <code>rest[i] = '\0'</code> danach ist doppelt, schadet aber nicht.</p>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p><code>malloc(ft_strlen(newline) + 1)</code> zählt das <code>\n</code> selbst mit, der Rest ist aber ein Zeichen kürzer. Es wird also immer <b>1 Byte zu viel</b> reserviert. Das ist kein Fehler (es wird nie außerhalb geschrieben, valgrind und <code>-fsanitize=address</code> melden nichts), nur unnötig. Genau wäre <code>malloc(ft_strlen(newline + 1) + 1)</code>.</p>
+        <p>Sichtbar wird es im Leak-Test aus 2.7: Bleibt der Rest <code>"Welt\n"</code> (5 Zeichen + <code>'\0'</code> = 6 Bytes) liegen, meldet valgrind <b>7</b> Bytes.</p>
+      </aside>
+      <aside class="falle note"><b>Falle</b>
+        <p>Die Reihenfolge in <code>get_next_line</code> ist wichtig: erst <code>extract_line(stash)</code>, dann <code>trim_stash(stash)</code>. Umgekehrt wäre der Stash schon freigegeben, und <code>extract_line</code> würde auf freigegebenen Speicher zugreifen (<i>use after free</i>).</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Zeile = Stash bis inkl. erstem <code>\n</code> (neuer Block). Rest = alles danach (neuer Block). Alter Stash → <code>free</code>. Leerer Rest → <code>NULL</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 2.7 -->
+    <section class="topic" id="speicher">
+      <h2><span class="num">2.7</span> Speicherverwaltung und Leaks</h2>
+      <p>get_next_line ist vor allem eine Übung in <b>Ownership</b> (Besitz): Zu jedem Zeitpunkt muss klar sein, wer für einen Heap-Block verantwortlich ist und ihn irgendwann freigibt. Ein Block ohne Besitzer ist ein <b>Leak</b>, ein Block mit zwei „Besitzern“, die beide <code>free</code> aufrufen, ist ein <b>double free</b>.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Block</th><th>Angelegt in</th><th>Freigegeben von</th></tr></thead>
+        <tbody>
+          <tr><td><code>buffer</code></td><td><code>read_to_stash</code></td><td><code>read_to_stash</code> selbst (am Ende oder bei <code>-1</code>)</td></tr>
+          <tr><td>alter Stash</td><td>früherer Aufruf</td><td><code>ft_strjoin</code> bzw. <code>trim_stash</code>, sobald er ersetzt wird</td></tr>
+          <tr><td>Stash bei Lesefehler</td><td>–</td><td><code>read_to_stash</code> (Zweig <code>bytes == -1</code>)</td></tr>
+          <tr><td><code>line</code></td><td><code>extract_line</code></td><td>der <b>Aufrufer</b> von <code>get_next_line</code></td></tr>
+          <tr><td>letzter Rest</td><td><code>trim_stash</code></td><td>nächster Aufruf – oder niemand, wenn nicht bis EOF gelesen wird</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Mit valgrind prüfen</h3>
+      <p><code>valgrind</code> führt dein Programm in einer Art Simulator aus und merkt sich jedes <code>malloc</code> und <code>free</code>. Am Ende zählt es, was noch übrig ist.</p>
+      <figure class="code" data-lang="c">
+<pre><code>cc -g -D BUFFER_SIZE=1 get_next_line.c get_next_line_utils.c main.c
+valgrind --leak-check=full ./a.out two.txt</code></pre>
+      </figure>
+      <div class="out">==2799==     in use at exit: 0 bytes in 0 blocks
+==2799== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)</div>
+      <p>So sah es bei meinem Code für alle getesteten Dateien (leer, ohne <code>\n</code> am Ende, nur <code>\n</code>, sehr lange Zeile) und für <code>BUFFER_SIZE</code> 1, 42 und 10000000 aus: kein Leak, kein ungültiger Zugriff. Auch <code>-fsanitize=address,undefined</code> blieb still.</p>
+      <h3>Die Begriffe in der valgrind-Ausgabe</h3>
+      <ul>
+        <li><b>definitely lost:</b> Es gibt keinen Zeiger mehr auf den Block. Echtes Leak, immer beheben.</li>
+        <li><b>still reachable:</b> Am Programmende zeigt noch ein Zeiger darauf (z. B. ein <code>static</code>). Kein Verlust im engeren Sinn, aber nicht aufgeräumt.</li>
+        <li><b>Invalid read/write:</b> Zugriff außerhalb eines Blocks oder auf freigegebenen Speicher. Das ist schlimmer als ein Leak.</li>
+      </ul>
+      <h3>Aufhören vor EOF</h3>
+      <p>Liest der Aufrufer nur die erste Zeile und beendet dann das Programm, bleibt der Rest im <code>static</code> Stash liegen:</p>
+      <figure class="code" data-lang="c">
+<pre><code>fd = open("two.txt", O_RDONLY);
+line = get_next_line(fd);   /* "Hallo\n", Stash = "Welt\n" */
+free(line);
+close(fd);
+return (0);                 /* Stash wird nie freigegeben */</code></pre>
+      </figure>
+      <div class="out">==5848==     in use at exit: 7 bytes in 1 blocks
+==5848==    definitely lost: 0 bytes in 0 blocks
+==5848==    still reachable: 7 bytes in 1 blocks</div>
+      <p>Das liegt in der Natur der Aufgabe: Die Funktion kann nicht wissen, dass niemand mehr fragt. Bei der Evaluation zählt vor allem, dass nichts <i>definitely lost</i> ist und nach einem vollständigen Durchlauf bis <code>NULL</code> alles frei ist.</p>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Ein Randfall, den ich mit einem absichtlich fehlschlagenden <code>malloc</code> getestet habe: Scheitert <code>malloc</code> in <code>ft_strjoin</code>, gibt es den alten Stash frei und liefert <code>NULL</code>. Die Leseschleife in <code>read_to_stash</code> merkt das aber nicht: <code>ft_strchr(NULL, '\n')</code> ist „kein <code>\n</code>“, also wird einfach weitergelesen. Der schon gelesene Anfang der Zeile ist verloren.</p>
+        <p>Test mit <code>BUFFER_SIZE=4</code>, Datei <code>abcdefgh\nX\n</code>, das 3. <code>malloc</code> schlägt fehl: Statt <code>NULL</code> kommt zuerst die Zeile <code>"\n"</code>, danach <code>"X\n"</code>. <code>"abcdefgh"</code> ist verschwunden.</p>
+        <p>Lösung: direkt nach dem Join prüfen, z. B. <code>if (!stash) { free(buffer); return (NULL); }</code>. Ähnlich bei <code>extract_line</code>: Schlägt dort <code>malloc</code> fehl, wird der Stash trotzdem gekürzt. Beides passiert nur bei vollem Speicher – im normalen Betrieb funktioniert der Code einwandfrei.</p>
+      </aside>
+      <aside class="note bruecke"><b>Verbindung zu python02</b>
+        <p>In Python übernimmt der Garbage Collector das Freigeben, und <code>with open(...)</code> bzw. <code>finally</code> schließt Dateien auf jedem Weg (siehe <a href="python02.html">python02</a>). In C musst du jeden Ausgang einer Funktion selbst durchdenken.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Für jeden <code>malloc</code> fragen: Wer gibt das frei, und auf <b>jedem</b> Weg (Erfolg, EOF, Fehler)? Nach jedem <code>malloc</code>-<code>NULL</code> sofort abbrechen, nicht weiterarbeiten.</p>
+      </aside>
+    </section>
+
+    <!-- 2.8 -->
+    <section class="topic" id="buffer-size">
+      <h2><span class="num">2.8</span> BUFFER_SIZE und das -D-Makro</h2>
+      <p><code>BUFFER_SIZE</code> ist ein <b>Makro</b>: Der Präprozessor ersetzt jedes Vorkommen durch die Zahl, noch bevor der Compiler den Code sieht. Mit <code>-D</code> definierst du ein Makro direkt auf der Kommandozeile:</p>
+      <figure class="code" data-lang="c">
+<pre><code>cc -Wall -Wextra -Werror -D BUFFER_SIZE=42 get_next_line.c get_next_line_utils.c main.c</code></pre>
+      </figure>
+      <p>Das wirkt so, als stünde ganz oben in jeder Datei <code>#define BUFFER_SIZE 42</code>. Ohne <code>-D</code> greift der Standardwert aus meinem Header:</p>
+      <figure class="code" data-lang="c" data-mine data-file="get_next_line/get_next_line.h" data-lines="20-22">
+<pre><code># ifndef BUFFER_SIZE
+#  define BUFFER_SIZE 42
+# endif</code></pre>
+        <figcaption><code>#ifndef</code> = „falls noch nicht definiert“. Ein Wert von der Kommandozeile hat also Vorrang, und ohne Schalter kompiliert es trotzdem.</figcaption>
+      </figure>
+      <h3>Extremwerte</h3>
+      <p>Die Evaluation testet typischerweise sehr kleine und sehr große Werte. Dein Code muss mit allen korrekt sein – nur die Geschwindigkeit darf sich unterscheiden.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>BUFFER_SIZE</th><th>Was passiert</th><th>Worauf achten</th></tr></thead>
+        <tbody>
+          <tr><td><code>1</code></td><td>Ein <code>read</code> pro Byte, ein <code>ft_strjoin</code> pro Byte</td><td>Korrekt, aber langsam bei langen Zeilen</td></tr>
+          <tr><td><code>42</code></td><td>Normalfall</td><td>–</td></tr>
+          <tr><td><code>10000000</code></td><td>Ein <code>read</code> holt oft die ganze Datei, der Stash enthält viele Zeilen</td><td>Puffer muss auf den Heap (<code>malloc</code>), nicht auf den Stack</td></tr>
+          <tr><td><code>0</code> oder negativ</td><td>Ungültig</td><td>Sofort <code>NULL</code> – das prüft mein <code>BUFFER_SIZE &lt;= 0</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Warum Heap bei großen Werten? Ein Array <code>char buffer[BUFFER_SIZE + 1]</code> läge auf dem Stack, der oft nur rund 8 MB groß ist. Mit 10000000 würde das Programm abstürzen (<i>stack overflow</i>). Mein <code>malloc(BUFFER_SIZE + 1)</code> umgeht das.</p>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Ich habe eine Datei mit einer einzigen Zeile aus 100 000 Zeichen gelesen:</p>
+        <div class="tscroll"><table>
+          <thead><tr><th>BUFFER_SIZE</th><th>Laufzeit</th></tr></thead>
+          <tbody>
+            <tr><td><code>1</code></td><td>ca. 10,5 s</td></tr>
+            <tr><td><code>42</code></td><td>ca. 0,23 s</td></tr>
+            <tr><td><code>10000000</code></td><td>ca. 0,002 s</td></tr>
+          </tbody>
+        </table></div>
+        <p>Bei doppelter Zeilenlänge (200 000) brauchte <code>BUFFER_SIZE=1</code> etwa 44 s, also rund <b>viermal</b> so lang. Das ist <b>quadratisches</b> Verhalten: Für jedes neue Byte kopiert <code>ft_strjoin</code> den gesamten bisherigen Stash, und <code>ft_strchr</code> durchsucht ihn noch einmal von vorn.</p>
+        <p>Für die Abgabe ist das in Ordnung (das Ergebnis ist korrekt). Verbessern ließe es sich, indem man nur den <i>neuen</i> Puffer nach <code>\n</code> durchsucht statt den ganzen Stash.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>-D NAME=wert</code> definiert ein Makro beim Kompilieren. Mit <code>#ifndef</code> einen Standardwert setzen. Großen Puffer immer mit <code>malloc</code> holen.</p>
+      </aside>
+    </section>
+
+    <!-- 2.9 -->
+    <section class="topic" id="eof-fehler">
+      <h2><span class="num">2.9</span> EOF, Fehler und Randfälle</h2>
+      <p>Beide Fälle enden mit <code>NULL</code>, entstehen aber an verschiedenen Stellen in meinem Code:</p>
+      <ul>
+        <li><b>EOF:</b> <code>read</code> gibt <code>0</code>. Ist der Stash danach leer, liefert <code>extract_line</code> wegen <code>!stash[0]</code> <code>NULL</code>, und <code>trim_stash</code> gibt den leeren Stash frei.</li>
+        <li><b>Fehler:</b> <code>fd &lt; 0</code> oder <code>BUFFER_SIZE &lt;= 0</code> → sofort <code>NULL</code>. <code>read</code> gibt <code>-1</code> → Stash wird freigegeben, <code>NULL</code>. <code>malloc</code> scheitert → <code>NULL</code>.</li>
+      </ul>
+      <p>Nach einem Lesefehler ist der Stash wieder <code>NULL</code>. Ein späterer Aufruf startet also sauber von vorn und arbeitet nicht mit alten Resten weiter.</p>
+      <h3>Meine Testfälle</h3>
+      <p>Alle mit einem Test-<code>main</code>, das jede Zeile in Anführungszeichen ausgibt und <code>\n</code> sichtbar macht, mit <code>BUFFER_SIZE</code> 1, 42 und 10000000 – das Ergebnis war jedes Mal gleich:</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Eingabe</th><th>Rückgaben</th></tr></thead>
+        <tbody>
+          <tr><td><code>Hallo\nWelt\n</code></td><td><code>"Hallo\n"</code>, <code>"Welt\n"</code>, <code>NULL</code></td></tr>
+          <tr><td><code>ohne\nende</code> (kein <code>\n</code> am Ende)</td><td><code>"ohne\n"</code>, <code>"ende"</code>, <code>NULL</code></td></tr>
+          <tr><td>leere Datei</td><td><code>NULL</code></td></tr>
+          <tr><td><code>\n\n\n</code></td><td><code>"\n"</code>, <code>"\n"</code>, <code>"\n"</code>, <code>NULL</code></td></tr>
+          <tr><td><code>a\n</code> (eine Zeile)</td><td><code>"a\n"</code>, <code>NULL</code></td></tr>
+          <tr><td>Datei existiert nicht (fd = <code>-1</code>)</td><td><code>NULL</code></td></tr>
+          <tr><td><code>echo 'stdin line' | ./a.out</code> (fd 0)</td><td><code>"stdin line\n"</code>, <code>NULL</code></td></tr>
+          <tr><td>nach <code>NULL</code> noch einmal aufrufen</td><td><code>NULL</code></td></tr>
+        </tbody>
+      </table></div>
+      <div class="out">[1] "ohne\n"
+[2] "ende"
+NULL</div>
+      <h3>Warum leere Zeilen kein Problem sind</h3>
+      <p>Eine leere Zeile ist nicht „nichts“, sondern <code>"\n"</code> – ein String mit einem Zeichen. Nur ein komplett leerer Stash bedeutet EOF. Darum funktioniert <code>\n\n\n</code> richtig.</p>
+      <h3>Binärdateien</h3>
+      <p>Enthält eine Datei ein Byte <code>0</code>, hält jede String-Funktion dort an. Alles danach im Puffer wird ignoriert. Das Subject verlangt hier ausdrücklich kein sinnvolles Verhalten – du solltest es aber wissen.</p>
+      <aside class="note falle"><b>Falle</b>
+        <p>Viele erste Versionen geben bei leerer Datei einen leeren String <code>""</code> statt <code>NULL</code> zurück – dann läuft die <code>while</code>-Schleife des Aufrufers ewig. Die Prüfung <code>if (!stash[0])</code> in <code>extract_line</code> verhindert das.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>EOF = <code>read</code> gibt 0 <b>und</b> der Stash ist leer. Eine letzte Zeile ohne <code>\n</code> muss trotzdem noch zurückkommen.</p>
+      </aside>
+    </section>
+
+    <!-- 2.10 -->
+    <section class="topic" id="bonus">
+      <h2><span class="num">2.10</span> Bonus: mehrere fds gleichzeitig</h2>
+      <p>Der Bonus verlangt zweierlei: get_next_line mit <b>nur einer</b> <code>static</code>-Variable, und es soll mehrere fds abwechselnd lesen können, ohne dass sie sich in die Quere kommen. Die Dateien heißen dann <code>get_next_line_bonus.c</code>, <code>_bonus.h</code> und <code>_utils_bonus.c</code>.</p>
+      <p>Meine Abgabe hat den Bonus nicht. Was dann passiert, zeigt dieser Test: zwei Dateien, abwechselnd gelesen.</p>
+      <figure class="code" data-lang="c">
+<pre><code>a = open("two.txt", O_RDONLY);     /* Hallo\nWelt\n */
+b = open("noend.txt", O_RDONLY);   /* ohne\nende   */
+get_next_line(a);   get_next_line(b);
+get_next_line(a);   get_next_line(b);</code></pre>
+      </figure>
+      <div class="out">a: Hallo
+b: Welt
+a: (null)
+b: ohne</div>
+      <p>Es gibt nur <b>einen</b> Stash. Nach dem ersten Aufruf liegt darin <code>"Welt\n"</code> aus Datei a. Beim Aufruf für b steht schon ein <code>\n</code> im Stash, also wird gar nicht aus b gelesen – b bekommt a's Zeile.</p>
+      <h3>Die Lösung: ein Stash pro fd</h3>
+      <p>Ein fd ist eine kleine Zahl, also kann er direkt als Index dienen. Aus dem einen Zeiger wird ein Array von Zeigern – immer noch <b>eine</b> <code>static</code>-Variable:</p>
+      <figure class="code" data-lang="c">
+<pre><code>#ifndef FD_MAX
+# define FD_MAX 1024
+#endif
+
+char	*get_next_line(int fd)
+{
+	static char	*stash[FD_MAX];
+	char		*line;
+
+	if (fd &lt; 0 || fd &gt;= FD_MAX || BUFFER_SIZE &lt;= 0)
+		return (NULL);
+	stash[fd] = read_to_stash(fd, stash[fd]);
+	if (!stash[fd])
+		return (NULL);
+	line = extract_line(stash[fd]);
+	stash[fd] = trim_stash(stash[fd]);
+	return (line);
+}</code></pre>
+        <figcaption>Gegenüber meiner Version ändert sich nur <code>stash</code> → <code>stash[fd]</code> und die Grenzprüfung. Die Helfer bleiben gleich. Ein <code>static</code>-Array ist komplett mit <code>NULL</code> vorbelegt.</figcaption>
+      </figure>
+      <aside class="falle note"><b>Falle</b>
+        <p>Ohne <code>fd &gt;= FD_MAX</code> würde ein großer fd außerhalb des Arrays lesen und schreiben. Die Grenze ist frei gewählt; 1024 ist auf vielen Systemen das Standardlimit offener Dateien pro Prozess.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Ein Stash pro fd: <code>static char *stash[FD_MAX]</code>, Index = fd. Immer prüfen, dass der fd ins Array passt.</p>
+      </aside>
+    </section>
+
+    <section class="fehler" id="fallen">
+      <span class="kicker">Häufige Fehler und Fallen</span>
+      <h2>Darauf achten</h2>
+      <ol>
+        <li><b>'\0' vergessen</b><code>read</code> terminiert nicht. Ohne <code>buffer[bytes] = '\0'</code> laufen <code>ft_strlen</code> und Co. über das Pufferende hinaus. Und dafür <code>BUFFER_SIZE + 1</code> reservieren.</li>
+        <li><b>-1 nicht abfangen</b>Wer <code>buffer[bytes] = '\0'</code> ohne vorherige Prüfung schreibt, schreibt bei einem Lesefehler nach <code>buffer[-1]</code>.</li>
+        <li><b>Alten Stash nicht freigeben</b><code>stash = ft_strjoin(stash, buffer)</code> leakt bei jedem Block, wenn <code>ft_strjoin</code> den alten Stash nicht <code>free</code>t. Gleiches beim Kürzen in <code>trim_stash</code>.</li>
+        <li><b>Leerer String statt NULL bei EOF</b>Gibt die Funktion am Ende <code>""</code> zurück, endet die Schleife des Aufrufers nie. Leerer Stash → <code>NULL</code>.</li>
+        <li><b>Letzte Zeile ohne \n verlieren</b>Wer nur Zeilen bis zu einem <code>\n</code> zurückgibt, verschluckt <code>"ende"</code> in <code>ohne\nende</code>.</li>
+        <li><b>Puffer auf dem Stack</b><code>char buf[BUFFER_SIZE + 1]</code> stürzt bei <code>BUFFER_SIZE=10000000</code> ab. Großen Speicher mit <code>malloc</code> holen.</li>
+        <li><b>Weiterarbeiten nach malloc-NULL</b>Wenn ein <code>malloc</code> scheitert, sofort aufräumen und <code>NULL</code> zurückgeben. Wer weiterliest, verliert Daten (siehe 2.7).</li>
+        <li><b>Reihenfolge Ausschneiden / Kürzen</b>Erst die Zeile aus dem Stash kopieren, dann den Stash kürzen und freigeben – sonst <i>use after free</i>.</li>
+        <li><b>Ein Stash für alle fds</b>Ohne Bonus vermischen sich die Reste verschiedener Dateien. Mit Bonus: <code>fd</code> gegen die Array-Grenze prüfen.</li>
+      </ol>
+    </section>
+
+    <section class="spick" id="spickzettel">
+      <span class="kicker">Zum Nachschlagen</span>
+      <h2>Spickzettel</h2>
+      <div class="card tscroll"><table>
+        <thead><tr><th>Ausdruck</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>char *get_next_line(int fd)</td><td>Nächste Zeile inkl. <code>\n</code> als Heap-String, <code>NULL</code> bei EOF/Fehler</td></tr>
+          <tr><td>open(path, O_RDONLY)</td><td>Datei zum Lesen öffnen → fd oder <code>-1</code></td></tr>
+          <tr><td>read(fd, buf, n)</td><td>Bis zu <code>n</code> Bytes lesen → Anzahl, <code>0</code> = EOF, <code>-1</code> = Fehler</td></tr>
+          <tr><td>ssize_t</td><td>Vorzeichenbehafteter Größentyp, kann <code>-1</code></td></tr>
+          <tr><td>close(fd)</td><td>fd wieder freigeben</td></tr>
+          <tr><td>0 / 1 / 2</td><td>stdin / stdout / stderr</td></tr>
+          <tr><td>static char *s;</td><td>Lokal sichtbar, lebt das ganze Programm, startet mit <code>NULL</code></td></tr>
+          <tr><td>static int f(void)</td><td>Funktion nur in dieser .c-Datei sichtbar</td></tr>
+          <tr><td>buf[bytes] = '\0'</td><td>Gelesene Bytes zu einem String machen</td></tr>
+          <tr><td>malloc(BUFFER_SIZE + 1)</td><td>Puffer mit Platz für <code>'\0'</code>, auf dem Heap</td></tr>
+          <tr><td>s = join(s, buf)</td><td>Stash verlängern; <code>join</code> muss altes <code>s</code> freigeben</td></tr>
+          <tr><td>-D BUFFER_SIZE=n</td><td>Makro beim Kompilieren setzen</td></tr>
+          <tr><td>#ifndef X / #define X v</td><td>Standardwert, falls nicht per <code>-D</code> gesetzt</td></tr>
+          <tr><td>static char *s[FD_MAX]</td><td>Bonus: ein Stash pro fd</td></tr>
+          <tr><td>valgrind --leak-check=full</td><td>Leaks und ungültige Zugriffe finden</td></tr>
+          <tr><td>-fsanitize=address</td><td>Compiler-Prüfung auf Speicherfehler zur Laufzeit</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <nav class="pager" aria-label="Kapitel"></nav>
+  </article>
+</div>
+
+<footer><div class="wrap"><span>Lernbuch · Berke Alca · 42 Heilbronn</span><a href="./">Alle Kapitel</a></div></footer>
+<script src="lernbuch.js"></script>
+</body>
+</html>
