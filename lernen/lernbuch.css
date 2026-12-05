@@ -85,7 +85,7 @@ h1,h2,h3{letter-spacing:-.02em;line-height:1.2}
 .meter .lbl{display:flex;justify-content:space-between;font:12px/1 var(--mono);color:var(--muted);margin-top:8px}
 
 /* Kapitel-Layout */
-.layout{display:block;padding:0 0 80px}
+.layout{display:block;padding-bottom:80px}
 @media (min-width:1000px){.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:56px}}
 .toc{display:none}
 @media (min-width:1000px){

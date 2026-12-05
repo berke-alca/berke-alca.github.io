@@ -10,7 +10,8 @@
     { id: "push_swap", part: "C", title: "push_swap", desc: "Zahlen mit zwei Stapeln und wenigen Befehlen sortieren, in möglichst wenigen Zügen.", tags: ["Algorithmen", "Komplexität", "Stacks"], topics: 11 },
     { id: "python00", part: "Python", title: "python00", desc: "Die ersten Schritte in Python: Syntax, Eingabe, Bedingungen, Schleifen, Rekursion.", tags: ["input()", "f-Strings", "Rekursion"], topics: 9 },
     { id: "python01", part: "Python", title: "python01", desc: "Objektorientierung mit Klassen, Kapselung und Vererbung, rund um einen Garten.", tags: ["class", "self", "Vererbung"], topics: 10 },
-    { id: "python02", part: "Python", title: "python02", desc: "Fehlerbehandlung: Fehler abfangen, selbst auslösen und eigene Fehlerklassen bauen.", tags: ["try/except", "raise", "finally"], topics: 7 }
+    { id: "python02", part: "Python", title: "python02", desc: "Fehlerbehandlung: Fehler abfangen, selbst auslösen und eigene Fehlerklassen bauen.", tags: ["try/except", "raise", "finally"], topics: 7 },
+    { id: "python03", part: "Python", title: "python03", desc: "Daten von außen: Kommandozeilen-Argumente, Eingaben prüfen, Listen und Tupel auswerten.", tags: ["sys.argv", "Listen", "Tupel"], topics: 7 }
   ];
   var REPO = "https://github.com/berke-alca/CoreCurriculum/blob/main/";
 
