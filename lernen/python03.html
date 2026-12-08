@@ -27,11 +27,11 @@
     <header class="khead">
       <span class="kicker">Kapitel 08 · Python</span>
       <h1>python03</h1>
-      <p class="lead">Daten von außen. Bisher standen die Werte fest im Code. Jetzt kommen sie von der Kommandozeile oder aus dem Terminal. Und alles, was von außen kommt, kann falsch sein. In diesem Modul lernst du, solche Daten zu lesen, zu prüfen und in Listen und Tupeln auszuwerten.</p>
+      <p class="lead">Daten von außen. Bisher standen die Werte fest im Code. Jetzt kommen sie von der Kommandozeile oder aus dem Terminal. Und alles, was von außen kommt, kann falsch sein. In diesem Modul lernst du, solche Daten zu lesen, zu prüfen und in Listen, Tupeln und Sets auszuwerten.</p>
       <ul class="facts">
         <li>Sprache <b>Python 3.10+</b></li>
-        <li>Übungen <b>ex0 – ex2</b></li>
-        <li>Thema <b>argv, Listen, Tupel</b></li>
+        <li>Übungen <b>ex0 – ex3</b></li>
+        <li>Thema <b>argv, Listen, Tupel, Sets</b></li>
         <li>🔄 in Arbeit</li>
       </ul>
     </header>
@@ -41,7 +41,7 @@
     <section class="glance">
       <span class="kicker">Auf einen Blick</span>
       <h2>Worum es bisher geht</h2>
-      <p>Diesmal ein Spiel-Szenario: Ein Programm zeigt, welche Argumente es bekommen hat, eins wertet Punktestände von Spielern aus, eins rechnet mit 3D-Koordinaten. Das Modul ist noch in Arbeit, dieses Kapitel deckt die Übungen ex0 bis ex2 ab.</p>
+      <p>Diesmal ein Spiel-Szenario: Ein Programm zeigt, welche Argumente es bekommen hat, eins wertet Punktestände von Spielern aus, eins rechnet mit 3D-Koordinaten, eins vergleicht die Erfolge von Spielern. Das Modul ist noch in Arbeit, dieses Kapitel deckt die Übungen ex0 bis ex3 ab.</p>
       <ul>
         <li>Argumente von der Kommandozeile mit <code>sys.argv</code> lesen</li>
         <li>Text in Zahlen umwandeln und falsche Werte mit <code>try</code> / <code>except</code> abfangen</li>
@@ -49,6 +49,7 @@
         <li>Mehrere Werte als Tupel zurückgeben und wieder auspacken</li>
         <li>So lange nachfragen, bis die Eingabe stimmt</li>
         <li>Mit <code>math.sqrt()</code> Abstände im Raum berechnen</li>
+        <li>Mit Sets rechnen: <code>union()</code>, <code>intersection()</code>, <code>difference()</code></li>
       </ul>
       <p class="src">Grundlage: meine Lösungen in <a href="https://github.com/berke-alca/CoreCurriculum/tree/main/python03" target="_blank" rel="noopener">CoreCurriculum/python03</a>.</p>
     </section>
@@ -253,9 +254,10 @@ Enter new coordinates as floats in format 'x,y,z': 3,4,0</div>
       <ul>
         <li><code>round(22.91287, 4)</code> → <code>22.9129</code> (4 Nachkommastellen)</li>
         <li><code>round(18.1659)</code> → <code>18</code> (ohne zweite Zahl: ganze Zahl)</li>
+        <li><code>round(18.16590, 4)</code> → <code>18.1659</code></li>
       </ul>
       <aside class="note mein"><b>Blick in meinen Code</b>
-        <p>Beim Abstand zum Nullpunkt steht <code>round(dist_center, 4)</code>, beim Abstand zwischen den beiden Punkten nur <code>round(dist_center)</code>. Darum zeigt die zweite Ausgabe <code>18</code> statt <code>18.1659</code>.</p>
+        <p>Beide Abstände runde ich mit <code>round(dist_center, 4)</code> auf 4 Stellen. Früher stand beim zweiten Abstand nur <code>round(dist_center)</code>, da kam <code>18</code> statt <code>18.1659</code> heraus.</p>
       </aside>
       <aside class="note merke"><b>Merke</b>
         <p><code>math.sqrt(x)</code> = Wurzel, <code>x ** 2</code> = Quadrat. <code>round(x, n)</code> mit Stellen, <code>round(x)</code> gibt eine ganze Zahl.</p>
@@ -273,10 +275,47 @@ Enter new coordinates as floats in format 'x,y,z': 3,4,0</div>
         <figcaption><b>ex1:</b> Wer <code>list_create</code> importiert, bekommt nur die Funktion, ohne dass gleich die Überschrift gedruckt wird.</figcaption>
       </figure>
       <aside class="note mein"><b>Blick in meinen Code</b>
-        <p>In ex1 und ex2 steht die Abfrage, in ex0 nicht: Dort laufen die drei Zeilen am Ende auch bei einem <code>import</code> los.</p>
+        <p>In ex1, ex2 und ex3 steht die Abfrage, in ex0 nicht: Dort laufen die drei Zeilen am Ende auch bei einem <code>import</code> los.</p>
       </aside>
       <aside class="note merke"><b>Merke</b>
         <p>Code, der nur beim direkten Start laufen soll, gehört unter <code>if __name__ == "__main__":</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 8.8 -->
+    <section class="topic" id="sets">
+      <h2><span class="num">8.8</span> Sets: Mengen ohne Doppelte</h2>
+      <p>Ein <b>Set</b> ist eine Sammlung, in der jeder Wert <b>nur einmal</b> vorkommt. Es hat geschweifte Klammern: <code>{'Sniper', 'Medic'}</code>. Es gibt keine feste Reihenfolge und keinen Index, <code>s[0]</code> geht also nicht. Dafür kann man mit Sets rechnen wie mit Mengen in Mathe.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex3/ft_achievement_tracker.py" data-lines="13-16">
+<pre><code>def gen_player_achievements() -&gt; set[str]:
+    random_nbr: int = random.randint(5, 9)
+    picked: list[str] = random.sample(ACHIEVEMENTS, random_nbr)
+    return set(picked)</code></pre>
+        <figcaption><b>ex3:</b> <code>random.randint(5, 9)</code> wählt eine Zahl von 5 bis 9 (beide inklusive). <code>random.sample</code> zieht so viele verschiedene Einträge aus der Liste. <code>set(picked)</code> macht daraus ein Set.</figcaption>
+      </figure>
+      <h3>Mit Mengen rechnen</h3>
+      <div class="tscroll"><table>
+        <thead><tr><th>Methode</th><th>Ergebnis</th></tr></thead>
+        <tbody>
+          <tr><td>a.union(b, c)</td><td>alles, was in <b>mindestens einem</b> Set ist</td></tr>
+          <tr><td>a.intersection(b, c)</td><td>nur, was in <b>allen</b> Sets ist</td></tr>
+          <tr><td>a.difference(b, c)</td><td>was in <code>a</code> ist, aber in <b>keinem</b> der anderen</td></tr>
+        </tbody>
+      </table></div>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex3/ft_achievement_tracker.py" data-lines="29-34">
+<pre><code>    all_union: set[str] = alice.union(bob, charlie, dylan)
+    print(f"\n\nAll distinct achievements: {all_union}\n")
+    all_intersection = alice.intersection(bob, charlie, dylan)
+    print(f"Common achievements: {all_intersection}\n")
+    alice_alone = alice.difference(bob, dylan, charlie)
+    bob_alone = bob.difference(alice, dylan, charlie)</code></pre>
+        <figcaption><b>ex3:</b> Alle drei Methoden nehmen mehrere Sets auf einmal. <code>alice.difference(bob, dylan, charlie)</code> = was nur Alice hat.</figcaption>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Für „Was fehlt dem Spieler?“ mache ich aus der ganzen Liste <code>ACHIEVEMENTS</code> ein Set und ziehe den Spieler ab: <code>all_achievements.difference(alice)</code>. Ist ein Ergebnis leer, druckt Python <code>set()</code>, nicht <code>{}</code>.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Liste = Reihenfolge, Doppelte erlaubt. Set = keine Reihenfolge, keine Doppelten. Ein leeres Set schreibst du <code>set()</code>, denn <code>{}</code> ist ein leeres Dictionary.</p>
       </aside>
     </section>
 
@@ -290,6 +329,8 @@ Enter new coordinates as floats in format 'x,y,z': 3,4,0</div>
         <li><b>Leere Liste auswerten</b><code>max([])</code> wirft einen Fehler, <code>sum([]) / len([])</code> teilt durch null.</li>
         <li><b>/ statt //</b><code>/</code> gibt immer ein float: <code>3800 / 2</code> ist <code>1900.0</code>.</li>
         <li><b>Tupel ändern wollen</b><code>pos[0] = 5</code> geht nicht. Neues Tupel bauen.</li>
+        <li><b>Leeres Set mit {}</b><code>x = {}</code> ist ein leeres Dictionary, kein Set. Richtig: <code>set()</code>.</li>
+        <li><b>Reihenfolge im Set erwarten</b>Ein Set hat keinen Index und keine feste Reihenfolge. Bei Texten kann die Ausgabe bei jedem Start anders sortiert sein.</li>
         <li><b>Falsche Anzahl beim Auspacken</b><code>a, b, c = "3,4".split(',')</code> → <code>ValueError</code>. Abfangen oder vorher prüfen.</li>
       </ol>
     </section>
@@ -313,6 +354,9 @@ Enter new coordinates as floats in format 'x,y,z': 3,4,0</div>
           <tr><td>math.sqrt(x)</td><td>Wurzel (vorher <code>import math</code>)</td></tr>
           <tr><td>x ** 2</td><td>x hoch 2</td></tr>
           <tr><td>round(x, n)</td><td>Auf n Nachkommastellen runden</td></tr>
+          <tr><td>set(xs) / set()</td><td>Set aus Liste / leeres Set</td></tr>
+          <tr><td>a.union(b) / a.intersection(b) / a.difference(b)</td><td>Vereinigung / Schnittmenge / Differenz</td></tr>
+          <tr><td>random.sample(xs, n)</td><td>n verschiedene Einträge zufällig ziehen (vorher <code>import random</code>)</td></tr>
           <tr><td>if __name__ == "__main__":</td><td>Nur beim direkten Start ausführen</td></tr>
         </tbody>
       </table></div>
