@@ -553,6 +553,22 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
         </div>
       </article>
 
+      <article class="card proj reveal">
+        <span class="stamp wip" data-i18n="wip">🔄 In Arbeit</span>
+        <h3>python03</h3>
+        <p data-i18n="p3_p">Mein viertes Python-Modul: Daten von außen. Programme, die Argumente von der Kommandozeile und Eingaben im Terminal bekommen, sie prüfen und in Listen, Tupeln und Sets auswerten. Vier Übungen (ex0 bis ex3) laufen schon.</p>
+        <ul>
+          <li data-i18n="p3_1">Argumente von der Kommandozeile mit sys.argv lesen</li>
+          <li data-i18n="p3_2">Ungültige Werte mit try / except abfangen und neu abfragen, statt abzustürzen</li>
+          <li data-i18n="p3_3">Listen, Tupel und Sets auswerten: sum(), max(), min(), Abstände mit math.sqrt() und Mengen mit union() und intersection()</li>
+        </ul>
+        <div class="links">
+          <a class="lnk" href="https://github.com/berke-alca/CoreCurriculum/tree/main/python03" target="_blank" rel="noopener" data-i18n="code">Code ansehen ↗</a>
+          <a class="lnk" href="lernen/python03.html" data-i18n="learn">Im Lernbuch →</a>
+          <a class="lnk" href="#demo-p3" data-i18n="try">▶ Ausprobieren</a>
+        </div>
+      </article>
+
     </div>
   </section>
 
@@ -639,6 +655,15 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
         <div class="term" id="p2-term" style="margin-top:14px;white-space:pre-wrap"></div>
         <p class="ok-line" id="p2-ok"></p>
         <p class="small" data-i18n="p2_note">Aufgenommen am 04.12.2026 aus dem Stand von main, mit Python 3.13.</p>
+      </article>
+
+      <article class="card demo reveal" id="demo-p3">
+        <h3>python03</h3>
+        <p class="what" data-i18n="p3_what">Tipp auf einen Lauf. Echte Ausgabe im Terminal, farbig ist, was eingetippt wurde. Auch falsche Eingaben sind dabei.</p>
+        <div class="row" id="p3-btns" style="margin-top:0"></div>
+        <div class="term" id="p3-term" style="margin-top:14px;white-space:pre-wrap"></div>
+        <p class="ok-line" id="p3-ok"></p>
+        <p class="small" data-i18n="p3_note">Aufgenommen am 08.12.2026 aus dem Stand von main, mit Python 3.13. Das Modul ist noch in Arbeit.</p>
       </article>
 
       <p class="small reveal" data-i18n="d_note">Aufgenommen am 15.11.2026 aus dem Stand von main. Kompiliert mit cc -Wall -Wextra -Werror, auf Speicherlecks geprüft mit valgrind.</p>
@@ -735,6 +760,9 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
       p2_p:"Mein drittes Python-Modul: Fehlerbehandlung. Wie ein Programm mit falschen Eingaben und Fehlern umgeht, ohne abzustürzen. Dazu eigene Fehlerklassen, die alle von GardenError erben, und finally zum Aufräumen.",
       p2_1:"Fehler mit try / except abfangen, damit das Programm weiterläuft", p2_2:"Eigene Fehler mit raise auslösen, z. B. bei Temperaturen über 40 °C", p2_3:"Verschiedene Fehlertypen gezielt abfangen: ValueError, ZeroDivisionError, FileNotFoundError, TypeError",
       p2_what:"Tipp auf eine Übung. Jeder Fehler wird abgefangen, das Programm läuft bis zum Ende durch.", p2_note:"Aufgenommen am 04.12.2026 aus dem Stand von main, mit Python 3.13.",
+      p3_p:"Mein viertes Python-Modul: Daten von außen. Programme, die Argumente von der Kommandozeile und Eingaben im Terminal bekommen, sie prüfen und in Listen, Tupeln und Sets auswerten. Vier Übungen (ex0 bis ex3) laufen schon.",
+      p3_1:"Argumente von der Kommandozeile mit sys.argv lesen", p3_2:"Ungültige Werte mit try / except abfangen und neu abfragen, statt abzustürzen", p3_3:"Listen, Tupel und Sets auswerten: sum(), max(), min(), Abstände mit math.sqrt() und Mengen mit union() und intersection()",
+      p3_what:"Tipp auf einen Lauf. Echte Ausgabe im Terminal, farbig ist, was eingetippt wurde. Auch falsche Eingaben sind dabei.", p3_note:"Aufgenommen am 08.12.2026 aus dem Stand von main, mit Python 3.13. Das Modul ist noch in Arbeit.",
       h_demo:"Live-Demos",
       d_intro:"Das hier ist keine Animation, die so tut als ob. Ich habe meinen echten Code laufen lassen und die echte Ausgabe aufgezeichnet. Die Seite spielt sie nur ab.",
       lf_what:"Tipp auf eine Funktion. Du siehst den Aufruf und was meine Bibliothek zurückgibt.",
@@ -799,6 +827,9 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
       p2_p:"My third Python module: error handling. How a program deals with bad input and errors without crashing, plus custom error classes that all inherit from GardenError, and finally for cleanup.",
       p2_1:"Catching errors with try / except so the program keeps running", p2_2:"Raising my own errors with raise, e.g. for temperatures above 40 °C", p2_3:"Catching different error types on purpose: ValueError, ZeroDivisionError, FileNotFoundError, TypeError",
       p2_what:"Tap an exercise. Every error gets caught and the program runs all the way to the end.", p2_note:"Recorded on 04.12.2026 from main, with Python 3.13.",
+      p3_p:"My fourth Python module: data from outside. Programs that take command-line arguments and terminal input, check them and analyse them in lists, tuples and sets. Four exercises (ex0 to ex3) already run.",
+      p3_1:"Reading command-line arguments with sys.argv", p3_2:"Catching invalid values with try / except and asking again instead of crashing", p3_3:"Working with lists, tuples and sets: sum(), max(), min(), distances with math.sqrt() and sets with union() and intersection()",
+      p3_what:"Tap a run. Real terminal output, the coloured part is what was typed. Bad input is included too.", p3_note:"Recorded on 08.12.2026 from main, with Python 3.13. The module is still in progress.",
       h_demo:"Live demos",
       d_intro:"This isn't an animation pretending to be code. I ran my real code and recorded the real output. The page just plays it back.",
       lf_what:"Tap a function. You'll see the call and what my library returns.",
@@ -831,6 +862,7 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
   var PY = [{"cmd": "python3 ex0/ft_hello_garden.py", "in": [], "out": "Hello, Garden Community!\n", "ok": true, "lab": "ex0"}, {"cmd": "python3 ex1/ft_garden_name.py", "in": ["Heilbronn Garden"], "out": "Enter garden name: Heilbronn Garden\nGarden: Heilbronn Garden\nStatus: Growing well!\n", "ok": true, "lab": "ex1"}, {"cmd": "python3 ex2/ft_plot_area.py", "in": ["12", "7"], "out": "Enter length: 12\nEnter width: 7\nPlot area: 84\n", "ok": true, "lab": "ex2", "c": {"de": "✅ Nachgerechnet: 12 × 7 = 84", "en": "✅ Double-checked: 12 × 7 = 84"}}, {"cmd": "python3 ex3/ft_harvest_total.py", "in": ["4", "7", "9"], "out": "Day 1 harvest: 4\nDay 2 harvest: 7\nDay 3 harvest: 9\nTotal harvest: 20\n", "ok": true, "lab": "ex3", "c": {"de": "✅ Nachgerechnet: 4 + 7 + 9 = 20", "en": "✅ Double-checked: 4 + 7 + 9 = 20"}}, {"cmd": "python3 ex4/ft_plant_age.py", "in": ["75"], "out": "Enter plant age in days: 75\nPlant is ready to harvest!\n", "ok": true, "lab": "ex4", "c": {"de": "✅ Geprüft: 75 > 60, also erntereif", "en": "✅ Checked: 75 > 60, so ready to harvest"}}, {"cmd": "python3 ex5/ft_water_reminder.py", "in": ["1"], "out": "Days since last watering: 1\nPlants are fine\n", "ok": true, "lab": "ex5", "c": {"de": "✅ Geprüft: 1 ist nicht mehr als 2, also kein Gießen nötig", "en": "✅ Checked: 1 is not more than 2, so no watering needed"}}, {"cmd": "python3 ex6/ft_count_harvest_iterative.py", "in": ["5"], "out": "Days until harvest: 5\nDay 1\nDay 2\nDay 3\nDay 4\nDay 5\nHarvest time!\n", "ok": true, "lab": "ex6", "c": {"de": "✅ Geprüft: genau 5 Tage gezählt (Schleife)", "en": "✅ Checked: exactly 5 days counted (loop)"}}, {"cmd": "python3 -c \"from ft_count_harvest_recursive import *; ft_count_harvest_recursive()\"", "in": ["5"], "out": "Days until harvest: 5\nDay 1\nDay 2\nDay 3\nDay 4\nDay 5\nHarvest time!\n", "ok": true, "lab": "ex6 rec", "c": {"de": "✅ Geprüft: gleiches Ergebnis wie die Schleife, diesmal rekursiv", "en": "✅ Checked: same result as the loop, this time recursive"}}, {"cmd": "python3 -c \"from ft_seed_inventory import *; ft_seed_inventory('tomato', 15, 'packets'); ft_seed_inventory('carrot', 8, 'grams'); ft_seed_inventory('lettuce', 12, 'area'); ft_seed_inventory('basil', 3, 'boxes')\"", "in": [], "out": "Tomato seeds: 15 packets available\nCarrot seeds: 8 grams total\nLettuce seeds: covers 12 square meters\nUnknown unit type\n", "ok": true, "lab": "ex7", "c": {"de": "✅ Geprüft: alle vier Fälle von if / elif / else", "en": "✅ Checked: all four branches of if / elif / else"}}];
   var PY1 = [{"cmd": "python3 ex1/ft_garden_data.py", "out": "=== Garden Plant Registry ===\nRose: 25cm, 30 days old\nSunflower: 80cm, 45 days old\nCactus: 125cm, 120 days old\n", "ok": true}, {"cmd": "python3 ex3/ft_plant_factory.py", "out": "=== Plant Factory Output ===\nCreated: Rose: 25.0cm, 30 days old\nCreated: Oak: 200.0cm, 365 days old\nCreated: Cactus: 5.0cm, 90 days old\nCreated: Sunflower: 80.0cm, 45 days old\nCreated: Fern: 15.0cm, 120 days old\n", "ok": true}, {"cmd": "python3 ex4/ft_garden_security.py", "out": "=== Garden Security System ===\nPlant created: Rose: 15.0cm, 10 days old\n\nHeight updated: 25cm\nAge updated: 30 days\n\nRose: Error, height can't be negative\nHeight update rejected\nRose: Error, age can't be negative\nAge update rejected\n\nCurrent state: Rose: 25.0cm, 30 days old\n", "ok": true, "chk": "sec"}, {"cmd": "python3 ex5/ft_plant_types.py", "out": "=== Garden Plant Types ===\n----------- Flower -----------\nTulip: 12.5cm, 7 days old\n Color: yellow\n Tulip has not bloomed yet\n> tulip.bloom()\nTulip: 12.5cm, 7 days old\n Color: yellow\n Tulip is blooming beautifully!\n\n----------- Tree -----------\nBirch: 350.0cm, 900 days old\n Trunk diameter: 8.5cm\n> birch.produce_shade()\nTree Birch now produces a shade of 350.0cm long and 8.5cm wide.\n\n----------- Vegetable -----------\nCarrot: 3.0cm, 5 days old\n Harvest season: October\n Nutritional value: 0\n> carrot grows and ages for 15 days\nCarrot: 34.5cm, 20 days old\n Harvest season: October\n Nutritional value: 15\n", "ok": true, "chk": "grow", "v": 34.5}, {"cmd": "python3 ex6/ft_garden_analytics.py", "out": "rose: 2.0cm, 3 days old\n Color: red\n rose has not bloomed yet\n Seeds: 0\nrose: 2.0cm, 3 days old\n Color: red\n rose is blooming beautifully!\n Seeds: 42\nUnknown plant: 0.0cm, 0 days old\nStats: 0 grow, 0 age, 1 show\n", "ok": true, "chk": "seed"}];
   var PY2 = [{"cmd": "python3 ex0/ft_first_exception.py", "out": "=== Garden Temperature ===\n\nInput data is '25'\nTemperature is now 25°C\n\nInput data is 'abc'\nCaught input_temperature error: invalid literal for int() with base 10: 'abc'\n\nAll tests completed - program didn't crash!\n", "ok": true, "c": {"de": "✅ Geprüft: 25 angenommen, „abc“ als ValueError abgefangen, Programm läuft bis zum Ende", "en": "✅ Checked: 25 accepted, “abc” caught as ValueError, program runs to the end"}}, {"cmd": "python3 ex1/ft_raise_exception.py", "out": "=== Garden Temperature Checker ===\n\nInput data is '25'\nTemperature is now 25°C\n\nInput data is 'abc'\nCaught input_temperature error: invalid literal for int() with base 10: 'abc'\n\nInput data is '100'\nCaught input_temperature error: 100°C is too hot for plants (max 40°C)\n\nInput data is '-50'\nCaught input_temperature error: -50°C is too cold for plants (min 0°C)\n\nAll tests completed - program didn't crash!\n", "ok": true, "c": {"de": "✅ Geprüft: 100 > 40 → zu heiß, −50 < 0 → zu kalt, 25 liegt dazwischen", "en": "✅ Checked: 100 > 40 → too hot, −50 < 0 → too cold, 25 is in between"}}, {"cmd": "python3 ex2/ft_different_errors.py", "out": "=== Garden Error Types Demo ===\nTesting operation 0...\nCaught ValueError: invalid literal for int() with base 10: 'abc'\nTesting operation 1...\nCaught ZeroDivisionError: division by zero\nTesting operation 2...\nCaught FileNotFoundError: [Errno 2] No such file or directory: '/non/existent/file'\nTesting operation 3...\nCaught TypeError: can only concatenate str (not \"int\") to str\nTesting operation 4...\nOperation completed successfully\n\nAll error types tested successfully!\n", "ok": true, "c": {"de": "✅ Geprüft: alle vier Fehlertypen abgefangen, Operation 4 läuft ohne Fehler", "en": "✅ Checked: all four error types caught, operation 4 runs without errors"}}, {"cmd": "python3 ex3/ft_custom_errors.py", "out": "=== Custom Garden Errors Demo ===\n\nTesting PlantError...\nCaught PlantError: The tomato plant is wilting!\n\nTesting WaterError...\nCaught WaterError: Not enough water in the tank!\n\nTesting catching all garden errors...\nCaught GardenError: The tomato plant is wilting!\nCaught GardenError: Not enough water in the tank!\n\nAll custom error types work correctly!\n", "ok": true, "c": {"de": "✅ Geprüft: except GardenError fängt PlantError und WaterError", "en": "✅ Checked: except GardenError catches both PlantError and WaterError"}}, {"cmd": "python3 ex4/ft_finally_block.py", "out": "=== Garden Watering System ===\n\nTesting valid plants...\nOpening watering system\nWatering Tomato: [OK]\nWatering Lettuce: [OK]\nWatering Carrots: [OK]\nClosing watering system\n\nTesting invalid plants...\nOpening watering system\nWatering Tomato: [OK]\nCaught PlantError: Invalid plant name to water: 'lettuce'\n.. ending tests and returning to main\nClosing watering system\n\nCleanup always happens, even with errors!\n", "ok": true, "c": {"de": "✅ Geprüft: 2× geöffnet, 2× geschlossen – finally läuft auch nach dem Fehler und dem return", "en": "✅ Checked: opened 2×, closed 2× – finally runs even after the error and the return"}}];
+  var PY3 = [{"cmd": "python3 ex0/ft_command_quest.py", "in": [], "out": "=== Command Quest ===\nProgram name: ex0/ft_command_quest.py\nNo arguments provided!\nTotal arguments: 1\n", "ok": true, "lab": "ex0", "c": {"de": "✅ Geprüft: ohne Argumente enthält sys.argv nur den Programmnamen, also 1", "en": "✅ Checked: without arguments sys.argv only holds the program name, so 1"}}, {"cmd": "python3 ex0/ft_command_quest.py hello world 42", "in": [], "out": "=== Command Quest ===\nProgram name: ex0/ft_command_quest.py\nArguments received: 3\nArgument 1: hello\nArgument 2: world\nArgument 3: 42\nTotal arguments: 4\n", "ok": true, "lab": "ex0 args", "c": {"de": "✅ Geprüft: 3 Argumente + Programmname = 4", "en": "✅ Checked: 3 arguments + program name = 4"}}, {"cmd": "python3 ex1/ft_score_analytics.py 1500 2300 1800 2100 1950", "in": [], "out": "=== Player Score Analytics ===\nScores processed: [1500, 2300, 1800, 2100, 1950]\nTotal players: 5\nTotal score: 9650\nAverage score: 1930.0\nHigh score: 2300\nLow score: 1500\nScore range: 800\n", "ok": true, "lab": "ex1", "c": {"de": "✅ Nachgerechnet: 9650 / 5 = 1930.0, Spanne 2300 − 1500 = 800", "en": "✅ Double-checked: 9650 / 5 = 1930.0, range 2300 − 1500 = 800"}}, {"cmd": "python3 ex1/ft_score_analytics.py 1500 abc 2300", "in": [], "out": "=== Player Score Analytics ===\nInvalid parameter: 'abc'\nScores processed: [1500, 2300]\nTotal players: 2\nTotal score: 3800\nAverage score: 1900.0\nHigh score: 2300\nLow score: 1500\nScore range: 800\n", "ok": true, "lab": "ex1 abc", "c": {"de": "✅ Geprüft: „abc“ gemeldet und übersprungen, mit 1500 und 2300 weitergerechnet", "en": "✅ Checked: “abc” reported and skipped, 1500 and 2300 still counted"}}, {"cmd": "python3 ex2/ft_coordinate_system.py", "in": ["10,20,5", "3,4", "abc,2,3", "3,4,0"], "out": "=== Game Coordinate System ===\nGet a first set of coordinates\nEnter new coordinates as floats in format 'x,y,z': 10,20,5\nGot a first tuple: (10.0, 20.0, 5.0)\nIt includes: X=10.0, Y=20.0, Z=5.0\nDistance to center: 22.9129\nGet a second set of coordinates\nEnter new coordinates as floats in format 'x,y,z': 3,4\nInvalid syntax\nEnter new coordinates as floats in format 'x,y,z': abc,2,3\nError on parameter 'abc': could not convert string to float: 'abc'\nEnter new coordinates as floats in format 'x,y,z': 3,4,0\nDistance between the 2 sets of coordinates: 18.1659\n", "ok": true, "lab": "ex2", "c": {"de": "✅ Nachgerechnet: √(10² + 20² + 5²) = 22.9129, Abstand √(7² + 16² + 5²) = √330 ≈ 18.1659. Falsche Eingaben werden neu abgefragt", "en": "✅ Double-checked: √(10² + 20² + 5²) = 22.9129, distance √(7² + 16² + 5²) = √330 ≈ 18.1659. Bad input is asked again"}}, {"cmd": "python3 ex3/ft_achievement_tracker.py", "in": [], "out": "=== Achievement Tracker System ===\nPlayer Alice: {'First Win', 'Squad Win', 'Sniper', 'Medic', 'Headshot', 'Explorer', 'Top 10'}\n\nPlayer Bob: {'First Win', 'Sniper', 'Medic', 'Headshot', 'Storm Escape', 'Builder', 'Five Kills', 'Last Alive'}\n\nPlayer Charlie: {'First Kill', 'Looter', 'Squad Win', 'Sniper', 'Explorer', 'Storm Escape', 'Survivor', 'Top 10'}\n\nPlayer Dylan: {'Squad Win', 'Medic', 'Headshot', 'Storm Escape', 'Builder', 'Five Kills'}\n\n\n\nAll distinct achievements: {'First Win', 'First Kill', 'Looter', 'Squad Win', 'Medic', 'Top 10', 'Sniper', 'Headshot', 'Explorer', 'Storm Escape', 'Survivor', 'Builder', 'Five Kills', 'Last Alive'}\n\nCommon achievements: set()\n\nOnly Alice has set()\nOnly Bob has {'Last Alive'}\nOnly Dylan has set()\nOnly Charlie has {'First Kill', 'Looter', 'Survivor'}\n\nAlice is missing: {'First Kill', 'Looter', 'Storm Escape', 'Survivor', 'Builder', 'Five Kills', 'Last Alive'}\nBob is missing: {'First Kill', 'Looter', 'Squad Win', 'Explorer', 'Survivor', 'Top 10'}\nCharlie is missing: {'First Win', 'Medic', 'Headshot', 'Builder', 'Five Kills', 'Last Alive'}\nDylan is missing: {'First Win', 'First Kill', 'Looter', 'Sniper', 'Explorer', 'Survivor', 'Top 10', 'Last Alive'}\n", "ok": true, "lab": "ex3", "c": {"de": "✅ Nachgerechnet: Vereinigung, Schnittmenge, „Only … has“ und „… is missing“ stimmen für alle vier Spieler", "en": "✅ Double-checked: union, intersection, “Only … has” and “… is missing” are correct for all four players"}}];
 
   var root = document.documentElement;
   var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -979,6 +1011,40 @@ footer small{display:block;margin-top:40px;color:var(--muted);font-size:12px}
       if (!anim || rm){ term.innerHTML = head + esc(d.out); fin(); return; }
       var n = 0;
       (function step(){ n += 2; term.innerHTML = head + '<span class="cur">' + esc(d.out.slice(0, n)) + '</span>'; if (n < d.out.length) timer = setTimeout(step, 16); else { term.innerHTML = head + esc(d.out); fin(); } })();
+    }
+    show(0, false); hooks.push(function(){ show(cur, false); });
+  })();
+
+  // ---------- demo: python03 ----------
+  (function(){
+    var btns = $("p3-btns"), term = $("p3-term"), ok = $("p3-ok"), cur = 0, timer = null;
+    PY3.forEach(function(d, i){
+      var b = document.createElement("button"); b.type = "button"; b.className = "cb fn";
+      b.textContent = d.lab;
+      b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+      b.addEventListener("click", function(){ show(i, true); }); btns.appendChild(b);
+    });
+    function paint(d, n){
+      var o = d.out.slice(0, n), h = "", pos = 0;
+      d["in"].forEach(function(v){
+        var k = d.out.indexOf(": " + v + "\n", pos);
+        if (k < 0) return; k += 2;
+        if (k < o.length){ h += esc(o.slice(pos, k)) + '<span class="hl">' + esc(o.slice(k, Math.min(k + v.length, o.length))) + '</span>'; pos = Math.min(k + v.length, o.length); }
+      });
+      return h + esc(o.slice(pos));
+    }
+    function show(i, anim){
+      cur = i; var d = PY3[i], bs = btns.children;
+      for (var k = 0; k < bs.length; k++) bs[k].setAttribute("aria-pressed", k === i ? "true" : "false");
+      var head = '<span class="dim">$ </span><span class="sp">' + esc(d.cmd) + '</span>\n';
+      clearTimeout(timer); ok.textContent = "";
+      function fin(){
+        if (!d.ok){ ok.textContent = "⚠"; return; }
+        ok.textContent = d.c ? d.c[lang] : t("py_ok");
+      }
+      if (!anim || rm){ term.innerHTML = head + paint(d, d.out.length); fin(); return; }
+      var n = 0;
+      (function step(){ n += 2; term.innerHTML = head + '<span class="cur">' + paint(d, n) + '</span>'; if (n < d.out.length) timer = setTimeout(step, 16); else { term.innerHTML = head + paint(d, n); fin(); } })();
     }
     show(0, false); hooks.push(function(){ show(cur, false); });
   })();

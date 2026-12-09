@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>python03 – Lernbuch</title>
+<meta name="description" content="Lernbuch von Berke Alca: Kommandozeilen-Argumente, Eingaben prüfen, Listen und Tupel in Python.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="lernbuch.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="../">Berke Alca</a>
+    <span class="crumb">/ <a href="./">Lernbuch</a> / python03</span>
+    <span class="sp"></span>
+    <button class="tb" id="theme" type="button" aria-label="Hell / Dunkel"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="display:block"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="progress"></div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="Inhalt"><span class="kicker">Inhalt</span><ol></ol></nav>
+
+  <article class="kapitel" data-kapitel="python03">
+    <header class="khead">
+      <span class="kicker">Kapitel 08 · Python</span>
+      <h1>python03</h1>
+      <p class="lead">Daten von außen. Bisher standen die Werte fest im Code. Jetzt kommen sie von der Kommandozeile oder aus dem Terminal. Und alles, was von außen kommt, kann falsch sein. In diesem Modul lernst du, solche Daten zu lesen, zu prüfen und in Listen, Tupeln und Sets auszuwerten.</p>
+      <ul class="facts">
+        <li>Sprache <b>Python 3.10+</b></li>
+        <li>Übungen <b>ex0 – ex3</b></li>
+        <li>Thema <b>argv, Listen, Tupel, Sets</b></li>
+        <li>🔄 in Arbeit</li>
+      </ul>
+    </header>
+
+    <details class="toc-m"><summary>Inhalt</summary><ol></ol></details>
+
+    <section class="glance">
+      <span class="kicker">Auf einen Blick</span>
+      <h2>Worum es bisher geht</h2>
+      <p>Diesmal ein Spiel-Szenario: Ein Programm zeigt, welche Argumente es bekommen hat, eins wertet Punktestände von Spielern aus, eins rechnet mit 3D-Koordinaten, eins vergleicht die Erfolge von Spielern. Das Modul ist noch in Arbeit, dieses Kapitel deckt die Übungen ex0 bis ex3 ab.</p>
+      <ul>
+        <li>Argumente von der Kommandozeile mit <code>sys.argv</code> lesen</li>
+        <li>Text in Zahlen umwandeln und falsche Werte mit <code>try</code> / <code>except</code> abfangen</li>
+        <li>Werte in einer Liste sammeln und mit <code>len()</code>, <code>sum()</code>, <code>max()</code>, <code>min()</code> auswerten</li>
+        <li>Mehrere Werte als Tupel zurückgeben und wieder auspacken</li>
+        <li>So lange nachfragen, bis die Eingabe stimmt</li>
+        <li>Mit <code>math.sqrt()</code> Abstände im Raum berechnen</li>
+        <li>Mit Sets rechnen: <code>union()</code>, <code>intersection()</code>, <code>difference()</code></li>
+      </ul>
+      <p class="src">Grundlage: meine Lösungen in <a href="https://github.com/berke-alca/CoreCurriculum/tree/main/python03" target="_blank" rel="noopener">CoreCurriculum/python03</a>.</p>
+    </section>
+
+    <!-- 8.1 -->
+    <section class="topic" id="argv">
+      <h2><span class="num">8.1</span> sys.argv: Argumente von der Kommandozeile</h2>
+      <p>Wenn du ein Programm mit <code>python3 programm.py hello world 42</code> startest, landen alle Wörter nach <code>python3</code> in der Liste <code>sys.argv</code>. Dafür musst du vorher <code>import sys</code> schreiben.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Index</th><th>Inhalt</th></tr></thead>
+        <tbody>
+          <tr><td>sys.argv[0]</td><td>der Programmname, hier <code>"programm.py"</code></td></tr>
+          <tr><td>sys.argv[1]</td><td><code>"hello"</code></td></tr>
+          <tr><td>sys.argv[2]</td><td><code>"world"</code></td></tr>
+          <tr><td>sys.argv[3]</td><td><code>"42"</code> – ein <b>Text</b>, keine Zahl!</td></tr>
+        </tbody>
+      </table></div>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex0/ft_command_quest.py" data-lines="4-15">
+<pre><code>def show_args() -&gt; None:
+    total: int = len(sys.argv)
+    counter: int = 1
+    if total &lt;= 1:
+        print("No arguments provided!")
+        print(f"Total arguments: {total}")
+    else:
+        print(f"Arguments received: {total - 1}")
+        while counter &lt; total:
+            print(f"Argument {counter}: {sys.argv[counter]}")
+            counter += 1
+        print(f"Total arguments: {total}")</code></pre>
+        <figcaption><b>ex0:</b> <code>len(sys.argv)</code> zählt den Programmnamen mit. Deshalb heißt „keine Argumente“ hier <code>total &lt;= 1</code>, und die Schleife startet bei 1, nicht bei 0.</figcaption>
+      </figure>
+      <div class="out">$ python3 ex0/ft_command_quest.py hello world 42
+=== Command Quest ===
+Program name: ex0/ft_command_quest.py
+Arguments received: 3
+Argument 1: hello
+Argument 2: world
+Argument 3: 42
+Total arguments: 4</div>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p><code>int main(int argc, char **argv)</code>. <code>sys.argv</code> ist dasselbe wie <code>argv</code>, und <code>len(sys.argv)</code> ist dein <code>argc</code>. Auch in C ist <code>argv[0]</code> der Programmname. Neu ist nur: In Python ist es eine echte Liste, du brauchst kein <code>argc</code> extra.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>sys.argv[0]</code> ist immer der Programmname. Echte Argumente fangen bei Index 1 an. Alle Einträge sind Strings.</p>
+      </aside>
+    </section>
+
+    <!-- 8.2 -->
+    <section class="topic" id="umwandeln">
+      <h2><span class="num">8.2</span> Text in Zahlen umwandeln – und wenn es nicht klappt</h2>
+      <p>Weil alles aus <code>sys.argv</code> und <code>input()</code> Text ist, musst du selbst umwandeln: <code>int("1500")</code> gibt <code>1500</code>, <code>float("2.5")</code> gibt <code>2.5</code>. Ist der Text keine Zahl, wirft Python einen <code>ValueError</code>. Den kennst du aus python02.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex1/ft_score_analytics.py" data-lines="4-13">
+<pre><code>def list_create() -&gt; None:
+    scores: list[int] = []
+    len_list: int = len(sys.argv)
+    start: int = 1
+    while start &lt; len_list:
+        try:
+            scores.append(int(sys.argv[start]))
+        except ValueError:
+            print(f"Invalid parameter: '{sys.argv[start]}'")
+        start += 1</code></pre>
+        <figcaption><b>ex1:</b> Jedes Argument wird einzeln umgewandelt. Klappt es nicht, gibt es eine Meldung, und die Schleife macht mit dem nächsten Argument weiter. Ein falscher Wert stoppt also nicht alles.</figcaption>
+      </figure>
+      <div class="out">$ python3 ex1/ft_score_analytics.py 1500 abc 2300
+=== Player Score Analytics ===
+Invalid parameter: 'abc'
+Scores processed: [1500, 2300]
+...</div>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p><code>start += 1</code> steht <b>nach</b> dem ganzen try/except, nicht im <code>try</code>. Stünde es im <code>try</code> hinter dem <code>append</code>, würde es beim Fehler übersprungen – die Schleife bliebe für immer bei <code>"abc"</code> hängen.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Daten von außen sind erst mal Text und erst mal verdächtig. Umwandeln in <code>try</code>, Fehler in <code>except</code> melden, dann weitermachen.</p>
+      </aside>
+    </section>
+
+    <!-- 8.3 -->
+    <section class="topic" id="listen">
+      <h2><span class="num">8.3</span> Listen sammeln und auswerten</h2>
+      <p>Eine <b>Liste</b> ist eine Reihe von Werten in eckigen Klammern: <code>[1500, 2300]</code>. Sie kann wachsen. Mit <code>scores.append(x)</code> hängst du einen Wert hinten an. Leer anfangen mit <code>scores: list[int] = []</code>.</p>
+      <p>Für typische Auswertungen gibt es fertige Funktionen:</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>Funktion</th><th>Ergebnis bei [1500, 2300, 1800, 2100, 1950]</th></tr></thead>
+        <tbody>
+          <tr><td>len(scores)</td><td>5 – Anzahl der Elemente</td></tr>
+          <tr><td>sum(scores)</td><td>9650 – Summe</td></tr>
+          <tr><td>max(scores)</td><td>2300 – größter Wert</td></tr>
+          <tr><td>min(scores)</td><td>1500 – kleinster Wert</td></tr>
+          <tr><td>sum(scores) / len(scores)</td><td>1930.0 – Durchschnitt</td></tr>
+        </tbody>
+      </table></div>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex1/ft_score_analytics.py" data-lines="14-24">
+<pre><code>    if len(scores) == 0:
+        print("No scores provided. Usage: python3 ft_score_analytics.py "
+              "&lt;score1&gt; &lt;score2&gt; ...")
+        return
+    print(f"Scores processed: {scores}")
+    print(f"Total players: {len(scores)}")
+    print(f"Total score: {sum(scores)}")
+    print(f"Average score: {sum(scores) / len(scores)}")
+    print(f"High score: {max(scores)}")
+    print(f"Low score: {min(scores)}")
+    print(f"Score range: {max(scores) - min(scores)}")</code></pre>
+        <figcaption><b>ex1:</b> Erst prüfen, ob überhaupt ein Wert da ist. Sonst würde <code>sum(scores) / len(scores)</code> durch null teilen und <code>max([])</code> einen Fehler werfen.</figcaption>
+      </figure>
+      <h3>Warum ist der Durchschnitt 1930.0 und nicht 1930?</h3>
+      <p>In Python ergibt <code>/</code> immer ein <code>float</code>, auch wenn die Division aufgeht. Willst du eine ganze Zahl, nimm <code>//</code> (ganzzahlige Division).</p>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>In C hättest du ein Array mit fester Größe, eine Zählvariable und eine eigene Schleife für Summe, Maximum und Minimum. Hier wächst die Liste von selbst, und die Schleifen stecken in <code>sum()</code>, <code>max()</code> und <code>min()</code>. Achtung: In C ist <code>5 / 2</code> gleich <code>2</code>, in Python gleich <code>2.5</code>.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Vor <code>max()</code>, <code>min()</code> und dem Durchschnitt immer prüfen, ob die Liste leer ist.</p>
+      </aside>
+    </section>
+
+    <!-- 8.4 -->
+    <section class="topic" id="tupel">
+      <h2><span class="num">8.4</span> Tupel: mehrere Werte als ein Paket</h2>
+      <p>Ein <b>Tupel</b> sieht aus wie eine Liste, aber mit runden Klammern: <code>(10.0, 20.0, 5.0)</code>. Der Unterschied: Ein Tupel kann man nach dem Erstellen <b>nicht mehr ändern</b>. Kein <code>append</code>, keine Zuweisung an <code>t[0]</code>. Das passt gut für Dinge, die zusammengehören und fest sind, wie eine Koordinate x, y, z.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex2/ft_coordinate_system.py" data-lines="4-8">
+<pre><code>def get_player_pos() -&gt; tuple[float, float, float]:
+    valid: bool = False
+    x: float = 0.0
+    y: float = 0.0
+    z: float = 0.0</code></pre>
+        <figcaption><b>ex2:</b> Der Rückgabetyp <code>tuple[float, float, float]</code> sagt: Die Funktion gibt genau drei Kommazahlen auf einmal zurück. Am Ende steht <code>return (x, y, z)</code>.</figcaption>
+      </figure>
+      <h3>Zugriff und Auspacken</h3>
+      <p>Auf einzelne Werte greifst du wie bei Listen per Index zu: <code>cordinates[0]</code> ist x. Oder du packst das Tupel direkt in Variablen aus:</p>
+      <figure class="code" data-lang="python">
+<pre><code>pos = (10.0, 20.0, 5.0)
+x, y, z = pos          # x = 10.0, y = 20.0, z = 5.0
+a, b, c = "1,2,3".split(',')   # geht auch mit Listen</code></pre>
+      </figure>
+      <p>Stimmt die Anzahl links und rechts nicht, gibt es einen <code>ValueError</code>, z. B. <code>not enough values to unpack (expected 3, got 2)</code>. Genau das nutzt ex2 aus (siehe 8.5).</p>
+      <aside class="note bruecke"><b>Aus C kennst du …</b>
+        <p>Eine C-Funktion kann nur einen Wert zurückgeben. Für drei Werte brauchst du ein <code>struct</code> oder Zeiger als Parameter. In Python gibst du einfach ein Tupel zurück.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Liste <code>[ ]</code> = änderbar, für Sammlungen, die wachsen. Tupel <code>( )</code> = fest, für Werte, die zusammengehören.</p>
+      </aside>
+    </section>
+
+    <!-- 8.5 -->
+    <section class="topic" id="eingabe-schleife">
+      <h2><span class="num">8.5</span> Nachfragen, bis die Eingabe stimmt</h2>
+      <p>Bei <code>input()</code> sitzt ein Mensch vor dem Terminal. Der kann sich vertippen. Statt abzubrechen, fragt ex2 einfach noch mal – so lange, bis alles passt.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex2/ft_coordinate_system.py" data-lines="9-26">
+<pre><code>    while not valid:
+        text = input("Enter new coordinates as floats in format 'x,y,z': ")
+        try:
+            a, b, c = text.split(',')
+        except ValueError:
+            print("Invalid syntax")
+            continue
+        param: str = a
+        try:
+            x = float(a)
+            param = b
+            y = float(b)
+            param = c
+            z = float(c)
+            valid = True
+        except ValueError as e:
+            print(f"Error on parameter '{param}': {e}")
+    return (x, y, z)</code></pre>
+        <figcaption><b>ex2:</b> Zwei Prüfungen hintereinander. Erst: Sind es genau drei Teile? Wenn nicht, „Invalid syntax“ und mit <code>continue</code> zurück an den Anfang. Dann: Ist jeder Teil eine Zahl? Wenn nicht, sagt die Meldung genau, welcher Teil kaputt war.</figcaption>
+      </figure>
+      <h3>So läuft das Schritt für Schritt</h3>
+      <ol>
+        <li><code>valid</code> ist <code>False</code>, also läuft die Schleife.</li>
+        <li><code>text.split(',')</code> zerlegt <code>"3,4"</code> in <code>["3", "4"]</code>. Zwei Teile für drei Variablen → <code>ValueError</code> → „Invalid syntax“, nächste Runde.</li>
+        <li><code>param</code> merkt sich immer den Teil, der gerade umgewandelt wird. Scheitert <code>float(a)</code>, steht in <code>param</code> noch <code>a</code>.</li>
+        <li>Klappen alle drei, wird <code>valid = True</code>, die Schleife endet, und das Tupel wird zurückgegeben.</li>
+      </ol>
+      <div class="out">Enter new coordinates as floats in format 'x,y,z': 3,4
+Invalid syntax
+Enter new coordinates as floats in format 'x,y,z': abc,2,3
+Error on parameter 'abc': could not convert string to float: 'abc'
+Enter new coordinates as floats in format 'x,y,z': 3,4,0</div>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Der Trick mit <code>param</code>: Ein einziger <code>try</code>-Block für alle drei Umwandlungen, aber die Fehlermeldung nennt trotzdem genau den falschen Wert. Ohne <code>param</code> wüsste man im <code>except</code> nicht, ob x, y oder z schuld war.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>while not valid:</code> + <code>continue</code> bei Fehlern + <code>valid = True</code> am Ende = Eingabe-Schleife, die erst bei richtigen Werten aufhört.</p>
+      </aside>
+    </section>
+
+    <!-- 8.6 -->
+    <section class="topic" id="math">
+      <h2><span class="num">8.6</span> Abstände rechnen mit math</h2>
+      <p>Der Abstand zwischen zwei Punkten im Raum ist der Satz des Pythagoras in 3D: Differenzen quadrieren, addieren, Wurzel ziehen. Die Wurzel kommt aus dem Modul <code>math</code>, also oben <code>import math</code>.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex2/ft_coordinate_system.py" data-lines="36-38">
+<pre><code>    dist_center = math.sqrt(cordinates[0] ** 2 + cordinates[1] ** 2
+                            + cordinates[2] ** 2)
+    print(f"Distance to center: {round(dist_center, 4)}")</code></pre>
+        <figcaption><b>ex2:</b> Abstand vom Nullpunkt (0, 0, 0). <code>**</code> ist „hoch“, <code>x ** 2</code> also x². Für (10, 20, 5) ergibt das √525 ≈ 22.9129.</figcaption>
+      </figure>
+      <h3>round(): runden</h3>
+      <ul>
+        <li><code>round(22.91287, 4)</code> → <code>22.9129</code> (4 Nachkommastellen)</li>
+        <li><code>round(18.1659)</code> → <code>18</code> (ohne zweite Zahl: ganze Zahl)</li>
+        <li><code>round(18.16590, 4)</code> → <code>18.1659</code></li>
+      </ul>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Beide Abstände runde ich mit <code>round(dist_center, 4)</code> auf 4 Stellen. Früher stand beim zweiten Abstand nur <code>round(dist_center)</code>, da kam <code>18</code> statt <code>18.1659</code> heraus.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p><code>math.sqrt(x)</code> = Wurzel, <code>x ** 2</code> = Quadrat. <code>round(x, n)</code> mit Stellen, <code>round(x)</code> gibt eine ganze Zahl.</p>
+      </aside>
+    </section>
+
+    <!-- 8.7 -->
+    <section class="topic" id="main">
+      <h2><span class="num">8.7</span> if __name__ == "__main__"</h2>
+      <p>Jede Python-Datei hat eine Variable <code>__name__</code>. Startest du die Datei direkt, ist sie <code>"__main__"</code>. Wird die Datei von einer anderen mit <code>import</code> geladen, steht dort der Dateiname. Mit dieser Abfrage läuft der Test-Code nur beim direkten Start.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex1/ft_score_analytics.py" data-lines="27-29">
+<pre><code>if __name__ == "__main__":
+    print("=== Player Score Analytics ===")
+    list_create()</code></pre>
+        <figcaption><b>ex1:</b> Wer <code>list_create</code> importiert, bekommt nur die Funktion, ohne dass gleich die Überschrift gedruckt wird.</figcaption>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>In ex1, ex2 und ex3 steht die Abfrage, in ex0 nicht: Dort laufen die drei Zeilen am Ende auch bei einem <code>import</code> los.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Code, der nur beim direkten Start laufen soll, gehört unter <code>if __name__ == "__main__":</code>.</p>
+      </aside>
+    </section>
+
+    <!-- 8.8 -->
+    <section class="topic" id="sets">
+      <h2><span class="num">8.8</span> Sets: Mengen ohne Doppelte</h2>
+      <p>Ein <b>Set</b> ist eine Sammlung, in der jeder Wert <b>nur einmal</b> vorkommt. Es hat geschweifte Klammern: <code>{'Sniper', 'Medic'}</code>. Es gibt keine feste Reihenfolge und keinen Index, <code>s[0]</code> geht also nicht. Dafür kann man mit Sets rechnen wie mit Mengen in Mathe.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex3/ft_achievement_tracker.py" data-lines="13-16">
+<pre><code>def gen_player_achievements() -&gt; set[str]:
+    random_nbr: int = random.randint(5, 9)
+    picked: list[str] = random.sample(ACHIEVEMENTS, random_nbr)
+    return set(picked)</code></pre>
+        <figcaption><b>ex3:</b> <code>random.randint(5, 9)</code> wählt eine Zahl von 5 bis 9 (beide inklusive). <code>random.sample</code> zieht so viele verschiedene Einträge aus der Liste. <code>set(picked)</code> macht daraus ein Set.</figcaption>
+      </figure>
+      <h3>Mit Mengen rechnen</h3>
+      <div class="tscroll"><table>
+        <thead><tr><th>Methode</th><th>Ergebnis</th></tr></thead>
+        <tbody>
+          <tr><td>a.union(b, c)</td><td>alles, was in <b>mindestens einem</b> Set ist</td></tr>
+          <tr><td>a.intersection(b, c)</td><td>nur, was in <b>allen</b> Sets ist</td></tr>
+          <tr><td>a.difference(b, c)</td><td>was in <code>a</code> ist, aber in <b>keinem</b> der anderen</td></tr>
+        </tbody>
+      </table></div>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex3/ft_achievement_tracker.py" data-lines="29-34">
+<pre><code>    all_union: set[str] = alice.union(bob, charlie, dylan)
+    print(f"\n\nAll distinct achievements: {all_union}\n")
+    all_intersection = alice.intersection(bob, charlie, dylan)
+    print(f"Common achievements: {all_intersection}\n")
+    alice_alone = alice.difference(bob, dylan, charlie)
+    bob_alone = bob.difference(alice, dylan, charlie)</code></pre>
+        <figcaption><b>ex3:</b> Alle drei Methoden nehmen mehrere Sets auf einmal. <code>alice.difference(bob, dylan, charlie)</code> = was nur Alice hat.</figcaption>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Für „Was fehlt dem Spieler?“ mache ich aus der ganzen Liste <code>ACHIEVEMENTS</code> ein Set und ziehe den Spieler ab: <code>all_achievements.difference(alice)</code>. Ist ein Ergebnis leer, druckt Python <code>set()</code>, nicht <code>{}</code>.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Liste = Reihenfolge, Doppelte erlaubt. Set = keine Reihenfolge, keine Doppelten. Ein leeres Set schreibst du <code>set()</code>, denn <code>{}</code> ist ein leeres Dictionary.</p>
+      </aside>
+    </section>
+
+    <section class="fehler" id="fallen">
+      <span class="kicker">Häufige Fehler und Fallen</span>
+      <h2>Darauf achten</h2>
+      <ol>
+        <li><b>argv[0] vergessen</b>Der Programmname zählt bei <code>len(sys.argv)</code> mit. Drei Argumente → Länge 4.</li>
+        <li><b>Mit Text rechnen</b><code>sys.argv[1] + 1</code> gibt einen <code>TypeError</code>. Erst <code>int()</code> oder <code>float()</code>.</li>
+        <li><b>Zähler im try erhöhen</b>Steht <code>i += 1</code> hinter der Zeile, die fehlschlägt, wird es übersprungen → Endlosschleife.</li>
+        <li><b>Leere Liste auswerten</b><code>max([])</code> wirft einen Fehler, <code>sum([]) / len([])</code> teilt durch null.</li>
+        <li><b>/ statt //</b><code>/</code> gibt immer ein float: <code>3800 / 2</code> ist <code>1900.0</code>.</li>
+        <li><b>Tupel ändern wollen</b><code>pos[0] = 5</code> geht nicht. Neues Tupel bauen.</li>
+        <li><b>Leeres Set mit {}</b><code>x = {}</code> ist ein leeres Dictionary, kein Set. Richtig: <code>set()</code>.</li>
+        <li><b>Reihenfolge im Set erwarten</b>Ein Set hat keinen Index und keine feste Reihenfolge. Bei Texten kann die Ausgabe bei jedem Start anders sortiert sein.</li>
+        <li><b>Falsche Anzahl beim Auspacken</b><code>a, b, c = "3,4".split(',')</code> → <code>ValueError</code>. Abfangen oder vorher prüfen.</li>
+      </ol>
+    </section>
+
+    <section class="spick" id="spickzettel">
+      <span class="kicker">Zum Nachschlagen</span>
+      <h2>Spickzettel</h2>
+      <div class="card tscroll"><table>
+        <thead><tr><th>Syntax</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>import sys</td><td>Modul für <code>sys.argv</code> laden</td></tr>
+          <tr><td>sys.argv</td><td>Liste aller Wörter der Kommandozeile, <code>[0]</code> = Programmname</td></tr>
+          <tr><td>int(s) / float(s)</td><td>Text in Zahl umwandeln, sonst <code>ValueError</code></td></tr>
+          <tr><td>xs: list[int] = []</td><td>Leere Liste mit Typangabe</td></tr>
+          <tr><td>xs.append(v)</td><td>Wert hinten anhängen</td></tr>
+          <tr><td>len / sum / max / min</td><td>Anzahl, Summe, größter, kleinster Wert</td></tr>
+          <tr><td>(x, y, z)</td><td>Tupel, nach dem Erstellen nicht änderbar</td></tr>
+          <tr><td>a, b, c = t</td><td>Tupel oder Liste auspacken</td></tr>
+          <tr><td>s.split(',')</td><td>Text an jedem Komma zerlegen → Liste</td></tr>
+          <tr><td>continue</td><td>Rest der Schleife überspringen, nächste Runde</td></tr>
+          <tr><td>math.sqrt(x)</td><td>Wurzel (vorher <code>import math</code>)</td></tr>
+          <tr><td>x ** 2</td><td>x hoch 2</td></tr>
+          <tr><td>round(x, n)</td><td>Auf n Nachkommastellen runden</td></tr>
+          <tr><td>set(xs) / set()</td><td>Set aus Liste / leeres Set</td></tr>
+          <tr><td>a.union(b) / a.intersection(b) / a.difference(b)</td><td>Vereinigung / Schnittmenge / Differenz</td></tr>
+          <tr><td>random.sample(xs, n)</td><td>n verschiedene Einträge zufällig ziehen (vorher <code>import random</code>)</td></tr>
+          <tr><td>if __name__ == "__main__":</td><td>Nur beim direkten Start ausführen</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <nav class="pager" aria-label="Kapitel"></nav>
+  </article>
+</div>
+
+<footer><div class="wrap"><span>Lernbuch · Berke Alca · 42 Heilbronn</span><a href="./">Alle Kapitel</a></div></footer>
+<script src="lernbuch.js"></script>
+</body>
+</html>
