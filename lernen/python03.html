@@ -27,11 +27,11 @@
     <header class="khead">
       <span class="kicker">Kapitel 08 · Python</span>
       <h1>python03</h1>
-      <p class="lead">Daten von außen. Bisher standen die Werte fest im Code. Jetzt kommen sie von der Kommandozeile oder aus dem Terminal. Und alles, was von außen kommt, kann falsch sein. In diesem Modul lernst du, solche Daten zu lesen, zu prüfen und in Listen, Tupeln und Sets auszuwerten.</p>
+      <p class="lead">Daten von außen. Bisher standen die Werte fest im Code. Jetzt kommen sie von der Kommandozeile oder aus dem Terminal. Und alles, was von außen kommt, kann falsch sein. In diesem Modul lernst du, solche Daten zu lesen, zu prüfen und in Listen, Tupeln, Sets und Dictionaries auszuwerten.</p>
       <ul class="facts">
         <li>Sprache <b>Python 3.10+</b></li>
-        <li>Übungen <b>ex0 – ex3</b></li>
-        <li>Thema <b>argv, Listen, Tupel, Sets</b></li>
+        <li>Übungen <b>ex0 – ex4</b></li>
+        <li>Thema <b>argv, Listen, Tupel, Sets, Dicts</b></li>
         <li>🔄 in Arbeit</li>
       </ul>
     </header>
@@ -41,7 +41,7 @@
     <section class="glance">
       <span class="kicker">Auf einen Blick</span>
       <h2>Worum es bisher geht</h2>
-      <p>Diesmal ein Spiel-Szenario: Ein Programm zeigt, welche Argumente es bekommen hat, eins wertet Punktestände von Spielern aus, eins rechnet mit 3D-Koordinaten, eins vergleicht die Erfolge von Spielern. Das Modul ist noch in Arbeit, dieses Kapitel deckt die Übungen ex0 bis ex3 ab.</p>
+      <p>Diesmal ein Spiel-Szenario: Ein Programm zeigt, welche Argumente es bekommen hat, eins wertet Punktestände von Spielern aus, eins rechnet mit 3D-Koordinaten, eins vergleicht die Erfolge von Spielern, eins wertet ein Inventar aus. Das Modul ist noch in Arbeit, dieses Kapitel deckt die Übungen ex0 bis ex4 ab.</p>
       <ul>
         <li>Argumente von der Kommandozeile mit <code>sys.argv</code> lesen</li>
         <li>Text in Zahlen umwandeln und falsche Werte mit <code>try</code> / <code>except</code> abfangen</li>
@@ -50,6 +50,7 @@
         <li>So lange nachfragen, bis die Eingabe stimmt</li>
         <li>Mit <code>math.sqrt()</code> Abstände im Raum berechnen</li>
         <li>Mit Sets rechnen: <code>union()</code>, <code>intersection()</code>, <code>difference()</code></li>
+        <li>Namen und Mengen in einem Dictionary speichern und auswerten</li>
       </ul>
       <p class="src">Grundlage: meine Lösungen in <a href="https://github.com/berke-alca/CoreCurriculum/tree/main/python03" target="_blank" rel="noopener">CoreCurriculum/python03</a>.</p>
     </section>
@@ -319,6 +320,55 @@ Enter new coordinates as floats in format 'x,y,z': 3,4,0</div>
       </aside>
     </section>
 
+    <!-- 8.9 -->
+    <section class="topic" id="dict">
+      <h2><span class="num">8.9</span> Dictionaries: Namen mit Werten</h2>
+      <p>Ein <b>Dictionary</b> (kurz <code>dict</code>) speichert Paare aus <b>Schlüssel</b> und <b>Wert</b>: <code>{'sword': 1, 'potion': 5}</code>. Statt mit einer Zahl wie bei der Liste greifst du mit dem Schlüssel zu: <code>inventory['potion']</code> gibt <code>5</code>. Jeder Schlüssel kommt nur einmal vor, genau wie beim Set.</p>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex4/ft_inventory_system.py" data-lines="4-21">
+<pre><code>def parse_inventory() -&gt; dict[str, int]:
+    inventory: dict[str, int] = {}
+    i = 1
+    while i &lt; len(sys.argv):
+        arg = sys.argv[i]
+        parts = arg.split(":")
+        if len(parts) != 2 or parts[0] == "":
+            print(f"Error - invalid parameter '{arg}'")
+        elif parts[0] in inventory:
+            print(f"Redundant item '{parts[0]}' - discarding")
+        else:
+            name = parts[0]
+            try:
+                inventory[name] = int(parts[1])
+            except ValueError as e:
+                print(f"Quantity error for '{name}': {e}")
+        i += 1
+    return inventory</code></pre>
+        <figcaption><b>ex4:</b> Jedes Argument sieht aus wie <code>name:menge</code>. <code>split(":")</code> zerlegt es. <code>parts[0] in inventory</code> prüft, ob der Name schon als Schlüssel da ist. <code>inventory[name] = …</code> legt ein neues Paar an.</figcaption>
+      </figure>
+      <div class="out">$ python3 ex4/ft_inventory_system.py sword:1 potion:5 sword:2 bad shield:abc
+=== Inventory System Analysis ===
+Redundant item 'sword' - discarding
+Error - invalid parameter 'bad'
+Quantity error for 'shield': invalid literal for int() with base 10: 'abc'
+Got inventory: {'sword': 1, 'potion': 5}</div>
+      <h3>Schlüssel, Werte, Prozente</h3>
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex4/ft_inventory_system.py" data-lines="52-54">
+<pre><code>    inventory = parse_inventory()
+    items = list(inventory.keys())
+    total = sum(inventory.values())</code></pre>
+        <figcaption><b>ex4:</b> <code>keys()</code> liefert alle Schlüssel, <code>values()</code> alle Werte. Mit <code>list()</code> wird daraus eine Liste, die man mit Index durchlaufen kann.</figcaption>
+      </figure>
+      <aside class="note mein"><b>Blick in meinen Code</b>
+        <p>Die Prozente rechne ich nur, wenn <code>total &gt; 0</code> ist, sonst würde <code>quantity / total</code> durch null teilen. <code>round(…, 1)</code> macht daraus eine Nachkommastelle: 5 von 12 → <code>41.7</code>. Am Ende fügt <code>inventory.update({"magic_item": 1})</code> noch ein Paar hinzu.</p>
+      </aside>
+      <aside class="note falle"><b>Falle</b>
+        <p>Ein Schlüssel, den es nicht gibt, wirft einen <code>KeyError</code>: <code>inventory['axe']</code>. Vorher mit <code>in</code> prüfen, wie in meinem Code.</p>
+      </aside>
+      <aside class="note merke"><b>Merke</b>
+        <p>Liste = Zugriff über Position. Dict = Zugriff über Namen. Seit Python 3.7 behält ein Dict die Reihenfolge, in der die Paare eingefügt wurden.</p>
+      </aside>
+    </section>
+
     <section class="fehler" id="fallen">
       <span class="kicker">Häufige Fehler und Fallen</span>
       <h2>Darauf achten</h2>
@@ -331,6 +381,7 @@ Enter new coordinates as floats in format 'x,y,z': 3,4,0</div>
         <li><b>Tupel ändern wollen</b><code>pos[0] = 5</code> geht nicht. Neues Tupel bauen.</li>
         <li><b>Leeres Set mit {}</b><code>x = {}</code> ist ein leeres Dictionary, kein Set. Richtig: <code>set()</code>.</li>
         <li><b>Reihenfolge im Set erwarten</b>Ein Set hat keinen Index und keine feste Reihenfolge. Bei Texten kann die Ausgabe bei jedem Start anders sortiert sein.</li>
+        <li><b>Schlüssel fehlt im Dict</b><code>d['axe']</code> → <code>KeyError</code>, wenn es den Schlüssel nicht gibt. Vorher <code>'axe' in d</code> prüfen.</li>
         <li><b>Falsche Anzahl beim Auspacken</b><code>a, b, c = "3,4".split(',')</code> → <code>ValueError</code>. Abfangen oder vorher prüfen.</li>
       </ol>
     </section>
@@ -357,6 +408,10 @@ Enter new coordinates as floats in format 'x,y,z': 3,4,0</div>
           <tr><td>set(xs) / set()</td><td>Set aus Liste / leeres Set</td></tr>
           <tr><td>a.union(b) / a.intersection(b) / a.difference(b)</td><td>Vereinigung / Schnittmenge / Differenz</td></tr>
           <tr><td>random.sample(xs, n)</td><td>n verschiedene Einträge zufällig ziehen (vorher <code>import random</code>)</td></tr>
+          <tr><td>d = {'a': 1} / d['a']</td><td>Dict anlegen / Wert über Schlüssel lesen</td></tr>
+          <tr><td>key in d</td><td>Gibt es diesen Schlüssel schon?</td></tr>
+          <tr><td>d.keys() / d.values()</td><td>Alle Schlüssel / alle Werte</td></tr>
+          <tr><td>d.update({'b': 2})</td><td>Paare hinzufügen oder überschreiben</td></tr>
           <tr><td>if __name__ == "__main__":</td><td>Nur beim direkten Start ausführen</td></tr>
         </tbody>
       </table></div>
