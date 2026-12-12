@@ -324,26 +324,24 @@ Enter new coordinates as floats in format 'x,y,z': 3,4,0</div>
     <section class="topic" id="dict">
       <h2><span class="num">8.9</span> Dictionaries: Namen mit Werten</h2>
       <p>Ein <b>Dictionary</b> (kurz <code>dict</code>) speichert Paare aus <b>Schlüssel</b> und <b>Wert</b>: <code>{'sword': 1, 'potion': 5}</code>. Statt mit einer Zahl wie bei der Liste greifst du mit dem Schlüssel zu: <code>inventory['potion']</code> gibt <code>5</code>. Jeder Schlüssel kommt nur einmal vor, genau wie beim Set.</p>
-      <figure class="code" data-lang="python" data-mine data-file="python03/ex4/ft_inventory_system.py" data-lines="4-21">
-<pre><code>def parse_inventory() -&gt; dict[str, int]:
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex4/ft_inventory_system.py" data-lines="4-19">
+<pre><code>def parsing() -&gt; dict[str, int]:
     inventory: dict[str, int] = {}
     i = 1
     while i &lt; len(sys.argv):
-        arg = sys.argv[i]
-        parts = arg.split(":")
+        parts = sys.argv[i].split(":")
         if len(parts) != 2 or parts[0] == "":
-            print(f"Error - invalid parameter '{arg}'")
+            print(f"Error - invalid parameter '{sys.argv[i]}'")
         elif parts[0] in inventory:
             print(f"Redundant item '{parts[0]}' - discarding")
         else:
-            name = parts[0]
             try:
-                inventory[name] = int(parts[1])
+                inventory[parts[0]] = int(parts[1])
             except ValueError as e:
-                print(f"Quantity error for '{name}': {e}")
+                print(f"Quantity error for '{parts[0]}': {e}")
         i += 1
     return inventory</code></pre>
-        <figcaption><b>ex4:</b> Jedes Argument sieht aus wie <code>name:menge</code>. <code>split(":")</code> zerlegt es. <code>parts[0] in inventory</code> prüft, ob der Name schon als Schlüssel da ist. <code>inventory[name] = …</code> legt ein neues Paar an.</figcaption>
+        <figcaption><b>ex4:</b> Jedes Argument sieht aus wie <code>name:menge</code>. <code>split(":")</code> zerlegt es. <code>parts[0] in inventory</code> prüft, ob der Name schon als Schlüssel da ist. <code>inventory[parts[0]] = …</code> legt ein neues Paar an.</figcaption>
       </figure>
       <div class="out">$ python3 ex4/ft_inventory_system.py sword:1 potion:5 sword:2 bad shield:abc
 === Inventory System Analysis ===
@@ -352,14 +350,17 @@ Error - invalid parameter 'bad'
 Quantity error for 'shield': invalid literal for int() with base 10: 'abc'
 Got inventory: {'sword': 1, 'potion': 5}</div>
       <h3>Schlüssel, Werte, Prozente</h3>
-      <figure class="code" data-lang="python" data-mine data-file="python03/ex4/ft_inventory_system.py" data-lines="52-54">
-<pre><code>    inventory = parse_inventory()
+      <figure class="code" data-lang="python" data-mine data-file="python03/ex4/ft_inventory_system.py" data-lines="46-51">
+<pre><code>    inventory: dict[str, int] = parsing()
+    print(f"Got inventory: {inventory}")
     items = list(inventory.keys())
-    total = sum(inventory.values())</code></pre>
+    print(f"Item list: {items}")
+    length = len(inventory)
+    summe = sum(inventory.values())</code></pre>
         <figcaption><b>ex4:</b> <code>keys()</code> liefert alle Schlüssel, <code>values()</code> alle Werte. Mit <code>list()</code> wird daraus eine Liste, die man mit Index durchlaufen kann.</figcaption>
       </figure>
       <aside class="note mein"><b>Blick in meinen Code</b>
-        <p>Die Prozente rechne ich nur, wenn <code>total &gt; 0</code> ist, sonst würde <code>quantity / total</code> durch null teilen. <code>round(…, 1)</code> macht daraus eine Nachkommastelle: 5 von 12 → <code>41.7</code>. Am Ende fügt <code>inventory.update({"magic_item": 1})</code> noch ein Paar hinzu.</p>
+        <p>Die Prozente rechne ich nur, wenn <code>summe &gt; 0</code> ist, sonst würde <code>inventory[items[i]] / summe</code> durch null teilen. <code>round(…, 1)</code> macht daraus eine Nachkommastelle: 5 von 12 → <code>41.7</code>. Das häufigste und seltenste Item suche ich selbst mit einer Schleife (<code>get_most()</code> und <code>get_least()</code>): Ich merke mir das erste Item und tausche, sobald ein Wert größer bzw. kleiner ist. Am Ende fügt <code>inventory.update({"new_sword": 1})</code> noch ein Paar hinzu.</p>
       </aside>
       <aside class="note falle"><b>Falle</b>
         <p>Ein Schlüssel, den es nicht gibt, wirft einen <code>KeyError</code>: <code>inventory['axe']</code>. Vorher mit <code>in</code> prüfen, wie in meinem Code.</p>
